@@ -1,3 +1,5 @@
+- OBS: Por padrão o vault raiz será 'ATA'. Se criar outro, lembre-se de atualizar no n8n também.
+
 # Preferências do Sistema
 
 * Meu nome: [Seu Nome]
