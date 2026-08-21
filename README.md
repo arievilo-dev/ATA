@@ -8,7 +8,24 @@
 
 Obs. A ordem do deploy deve ser seguida conforme abaixo, pois um depende do outro, principalmente o n8n que precisa ser feito o deploy linkado ao obsidian para poder acessar a base de conhecimento, e o ollama que precisa estar rodando para o n8n poder se comunicar com ele.
 
-## Deploy do Ollama
+## Deploy Rápido (Recomendado)
+
+### Opção de Deploy via Docker Compose
+```bash
+docker-compose up -d
+```
+
+### stop/continue via Docker Compose
+```bash
+# Pra parar
+docker-compose stop
+# Pra continuar
+docker-compose start
+```
+
+## Deploy Manual (Passo a Passo)
+
+### Deploy do Ollama
 OBS. Para esse projeto utilizei de base o llama3.1 (versão 8b) por ser leve e inteligente 'o suficiente' para as tarefas que ele executa, porém fique a vontade para usar qualquer outro modelo, e se achar por bem até modelos em nuvem.
 - Criação do disco virtual
 ```bash
@@ -22,12 +39,8 @@ docker run -d \
     -p 11434:11434 \
     ollama/ollama
 ```
-- Baixando o modelo
-```bash
-docker exec -it ollama ollama pull llama3.1:8b
-```
 
-## Deploy do Obsidian
+### Deploy do Obsidian
 - Criação do disco virtual
 ```bash
 docker volume create obsidian_vault
@@ -41,7 +54,7 @@ docker run -d \
     lscr.io/linuxserver/obsidian:latest
 ```
 
-## Deploy do n8n
+### Deploy do n8n
 - Criação do disco virtual
 ```bash
 docker volume create n8n_data
@@ -56,10 +69,23 @@ docker run -d \
     docker.n8n.io/n8nio/n8n
 ```
 
-## stop/continue após Deploy
+### stop/continue após Deploy
 ```bash
 # Pra parar
 docker stop n8n ollama obsidian
 # Pra continuar
 docker start n8n ollama obsidian
 ```
+
+## OBS: Na primeira vez que você for rodar o docker, você deve:
+- Baixar o modelo
+```bash
+docker exec -it ollama ollama pull llama3.1:8b
+```
+- Fazer o login/configuração inicial no obsidian
+- Fazer login/configuração inicial no n8n
+
+## Acessos
+- Ollama: http://localhost:11434
+- Obsidian: http://localhost:3000
+- n8n: http://localhost:5678
