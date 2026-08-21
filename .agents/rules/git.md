@@ -25,19 +25,23 @@ As mensagens de commit devem seguir rigorosamente o padrão **Conventional Commi
 <tipo>(<escopo>): <descrição>
 ```
 
-### Tipos Permitidos e Exemplos:
+### 3.1. Idioma Obrigatório
+- O tipo (`feat`, `fix`, `docs`, `chore`, `build`, etc.) permanece no padrão Conventional Commits em inglês.
+- O escopo e a **descrição do commit DEVEM ser OBRIGATORIAMENTE em Português**.
+
+### 3.2. Tipos Permitidos e Exemplos:
 
 | Tipo | Finalidade | Exemplo |
 | :--- | :--- | :--- |
-| **`feat`** | Nova funcionalidade | `feat(student): add name to serializer` |
-| **`fix`** | Correção de bug | `fix(auth): fix password reset token validation` |
-| **`docs`** | Alterações apenas na documentação | `docs(readme): update install instructions` |
-| **`style`** | Alterações de formatação/estilo que não afetam a lógica | `style(student): remove unused import` |
-| **`test`** | Criar ou ajustar testes | `test(student): add test for creation view` |
-| **`ci`** | Alterações em pipelines de CI/CD | `ci(github): add test job and coverage badge` |
-| **`chore`** | Tarefas de infra, dependências, scripts, configurações | `chore(deps): update djangorestframework` |
-| **`build`** | Alterações no sistema de build ou Docker | `build(docker): add entrypoint for production` |
-| **`perf`** | Melhorias de performance real | `perf(query): add index to student foreign key` |
+| **`feat`** | Nova funcionalidade | `feat(aluno): adicionar nome ao serializer` |
+| **`fix`** | Correção de bug | `fix(auth): corrigir validacao do token` |
+| **`docs`** | Alterações na documentação | `docs(readme): atualizar instrucoes de deploy` |
+| **`style`** | Formatação/estilo sem alterar lógica | `style(aluno): remover imports nao utilizados` |
+| **`test`** | Criar ou ajustar testes | `test(aluno): adicionar teste de criacao` |
+| **`ci`** | Alterações em pipelines de CI/CD | `ci(github): adicionar job de testes` |
+| **`chore`** | Tarefas de infra, deps, configs gerais | `chore(deps): atualizar dependencias` |
+| **`build`** | Sistema de build ou Docker | `build(docker): adicionar entrypoint no compose` |
+| **`perf`** | Melhorias de performance | `perf(banco): adicionar indice na busca` |
 
 ---
 
