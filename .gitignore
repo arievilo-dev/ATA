@@ -1,2 +1,6 @@
+# arquivos de configuração
 .env
+
+# pastas
 node_modules
+internal
