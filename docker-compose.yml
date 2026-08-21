@@ -20,6 +20,7 @@ services:
     container_name: obsidian
     ports:
       - "3000:3000"
+      - "3001:3001" # porta para acessar o obsidian pelo celular
     volumes:
       - obsidian_vault:/config
     restart: unless-stopped
@@ -29,6 +30,9 @@ services:
     container_name: n8n
     ports:
       - "5678:5678"
+    environment:
+      - N8N_SECURE_COOKIE=false # RISCO DE SEGURANÇA CASO FOR RODAR EM NUVEM, MAS 'OK' PARA USO LOCAL
+      - WEBHOOK_URL=http://${IP_LOCAL}:5678/ # para permitir que o n8n seja acessado de outros dispositivos na mesma rede
     volumes:
       - n8n_data:/home/node/.n8n
       - obsidian_vault:/obsidian # configuração para o n8n acessar a base de conhecimento do obsidian
