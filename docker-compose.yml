@@ -1,0 +1,39 @@
+services:
+  ollama:
+    image: ollama/ollama
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+  obsidian:
+    image: lscr.io/linuxserver/obsidian:latest
+    container_name: obsidian
+    ports:
+      - "3000:3000"
+    volumes:
+      - obsidian_vault:/config
+    restart: unless-stopped
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: n8n
+    ports:
+      - "5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - obsidian_vault:/obsidian # configuração para o n8n acessar a base de conhecimento do obsidian
+    restart: unless-stopped 
+    depends_on: # n8n só inicia depois que o ollama e o obsidian estiverem iniciados
+      - ollama
+      - obsidian
+
+volumes: # volumes persistentes
+  ollama_data:
+    external: true
+  obsidian_vault:
+    external: true
+  n8n_data:
+    external: true
