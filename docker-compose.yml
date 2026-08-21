@@ -43,8 +43,8 @@ services:
 
 volumes: # volumes persistentes
   ollama_data:
-    external: true
+    name: ollama_data
   obsidian_vault:
-    external: true
+    name: obsidian_vault
   n8n_data:
-    external: true
+    name: n8n_data
