@@ -2,6 +2,7 @@ services:
   ollama:
     image: ollama/ollama
     container_name: ollama
+    entrypoint: [ "/bin/sh", "-c", "ollama serve & sleep 3 && ollama pull llama3.1:8b && wait" ]
     ports:
       - "11434:11434"
     volumes:
@@ -31,6 +32,7 @@ services:
     ports:
       - "5678:5678"
     environment:
+      - N8N_RESTRICT_FILE_ACCESS_TO=/obsidian;/home/node/.n8n # Permite leitura e escrita no Obsidian
       - N8N_SECURE_COOKIE=false # RISCO DE SEGURANÇA CASO FOR RODAR EM NUVEM, MAS 'OK' PARA USO LOCAL
       - WEBHOOK_URL=http://${IP_LOCAL}:5678/ # para permitir que o n8n seja acessado de outros dispositivos na mesma rede
     volumes:
