@@ -34,6 +34,7 @@ docker volume create ollama_data
 - Criação do container
 ```bash
 docker run -d \
+    --gpus all \
     --name ollama \
     -v ollama_data:/root/.ollama \
     -p 11434:11434 \
