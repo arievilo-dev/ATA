@@ -23,13 +23,14 @@ docker-compose stop
 docker-compose start
 ```
 
-## OBS: Na primeira vez que você for rodar o docker, você deve:
-- Baixar o modelo
+## OBS: Na primeira vez que você for rodar o docker:
+- O modelo `llama3.1:8b` será baixado automaticamente pelo container do Ollama.
+- Caso queira conferir o download acesse seu navegador: http://localhost:11434/api/tags ou:
 ```bash
-docker exec -it ollama ollama pull llama3.1:8b
+docker logs -f ollama
 ```
-- Fazer o login/configuração inicial no obsidian
-- Fazer login/configuração inicial no n8n
+- Faça o login/configuração inicial no Obsidian.
+- Faça o login/configuração inicial no n8n.
 
 ## Acessos
 - Ollama: http://localhost:11434
