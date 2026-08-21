@@ -7,6 +7,13 @@ services:
     volumes:
       - ollama_data:/root/.ollama
     restart: unless-stopped
+    deploy: # configuração para usar a placa de video (opcional, mas recomendado para performance)
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
 
   obsidian:
     image: lscr.io/linuxserver/obsidian:latest
