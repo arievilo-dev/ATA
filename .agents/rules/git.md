@@ -38,3 +38,9 @@ As mensagens de commit devem seguir rigorosamente o padrão **Conventional Commi
 | **`chore`** | Tarefas de infra, dependências, scripts, configurações | `chore(deps): update djangorestframework` |
 | **`build`** | Alterações no sistema de build ou Docker | `build(docker): add entrypoint for production` |
 | **`perf`** | Melhorias de performance real | `perf(query): add index to student foreign key` |
+
+---
+
+## 4. Limite de Tamanho da Mensagem
+- A mensagem do commit **NUNCA deve ultrapassar 50 caracteres** no total (incluindo tipo, escopo e descrição).
+- Seja direto e conciso para manter a mensagem dentro do limite estrito de 50 caracteres.
