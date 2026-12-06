@@ -4,7 +4,7 @@
   "active": false,
   "nodes": [
     {
-      "id": "0af1206b-4b23-47db-b754-4ee1d839a1f4",
+      "id": "75bcc878-6a1c-47db-8fa8-fd4f8103f59c",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -12,7 +12,7 @@
         0,
         0
       ],
-      "webhookId": "cb773eb4-f46a-4ef0-ad7e-6a4926d54fcd",
+      "webhookId": "4cf2f7fe-ae36-4871-a0db-57a08be28d89",
       "parameters": {
         "httpMethod": "POST",
         "path": "ata",
@@ -21,7 +21,7 @@
       }
     },
     {
-      "id": "a5599ed1-ab43-463c-b70f-31371cadeaa2",
+      "id": "3fae5670-0961-42a9-8d05-8a2d60c7c804",
       "name": "Teste manual",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
@@ -32,7 +32,7 @@
       "parameters": {}
     },
     {
-      "id": "a098bd25-c64e-48d0-9c2b-cf5c7fa464c8",
+      "id": "39a0fdef-be9c-4bf7-a9d4-ee1458f91359",
       "name": "Entrada de teste",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -44,19 +44,19 @@
         "assignments": {
           "assignments": [
             {
-              "id": "a69e1707-001b-4b76-9958-46eb5c67b07e",
+              "id": "242dc8a0-78a0-4f17-a10d-b305b59c2eee",
               "name": "nota",
               "value": "preferencias",
               "type": "string"
             },
             {
-              "id": "ec9982a1-9786-4cff-a44e-6cffeba4519e",
+              "id": "40533f27-215c-42b1-8038-b5207b157000",
               "name": "pergunta",
               "value": "Qual é a minha ferramenta de calendário oficial?",
               "type": "string"
             },
             {
-              "id": "b6844a2f-8028-4482-93cd-ce4007bdd671",
+              "id": "e08423c9-b929-4144-873d-deeee789bb4c",
               "name": "origem",
               "value": "manual",
               "type": "string"
@@ -67,7 +67,7 @@
       }
     },
     {
-      "id": "6175f7c4-d762-4582-bbf3-6fd409beddf7",
+      "id": "c098c49a-6691-474e-8c56-c52fd39f0283",
       "name": "Normalizar entrada",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -79,19 +79,19 @@
         "assignments": {
           "assignments": [
             {
-              "id": "5069f5de-54f1-4911-becf-956a1a613ff7",
+              "id": "ddf91ee3-7133-4323-a580-a734e1567497",
               "name": "nota",
               "value": "={{ String($json.body?.nota ?? $json.query?.nota ?? $json.nota ?? 'preferencias').replace(/\\.md$/i, '').replace(/\\.\\./g, '').replace(/^\\/+/, '') }}",
               "type": "string"
             },
             {
-              "id": "60dcb2ba-7082-413f-a56c-8268552c3ea4",
+              "id": "44d7e198-9e87-434b-b685-ce8a9b2f0934",
               "name": "pergunta",
               "value": "={{ String($json.body?.pergunta ?? $json.query?.pergunta ?? $json.pergunta ?? 'Resuma esta nota em até 3 linhas.') }}",
               "type": "string"
             },
             {
-              "id": "76143163-8137-43bf-bafd-dd07253d0e6d",
+              "id": "835c9522-efa3-4dac-8265-149bc7074c82",
               "name": "origem",
               "value": "={{ $json.origem ?? 'webhook' }}",
               "type": "string"
@@ -102,7 +102,7 @@
       }
     },
     {
-      "id": "aacf0d7d-6d0d-4c15-8935-d8acd4ecceba",
+      "id": "365809e3-296e-4bad-ba81-275b5c821dec",
       "name": "Ler nota do Obsidian",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
@@ -111,6 +111,7 @@
         0
       ],
       "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
       "parameters": {
         "operation": "read",
         "fileSelector": "=/obsidian/ATA/{{ $json.nota }}.md",
@@ -118,7 +119,7 @@
       }
     },
     {
-      "id": "eaca4306-f3eb-48c9-9028-261d15599f5a",
+      "id": "cb0fecb4-f92c-4dd5-a713-1649bd28d6aa",
       "name": "Nota existe?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -136,7 +137,7 @@
           },
           "conditions": [
             {
-              "id": "0885052c-bc5b-4d1c-9852-de1bab648010",
+              "id": "02bc7426-342c-48c2-a9d7-c9e25a028aea",
               "leftValue": "={{ !!($input.item.binary && $input.item.binary.data) }}",
               "rightValue": "",
               "operator": {
@@ -152,7 +153,7 @@
       }
     },
     {
-      "id": "5d6f335d-51bc-4adf-a671-e6abff66e2d6",
+      "id": "7a496cd1-b33b-42bf-97cb-9d7356d4d353",
       "name": "Extrair texto",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
@@ -167,7 +168,7 @@
       }
     },
     {
-      "id": "8da74f82-33f6-4721-b0ef-b0c7e52abdb2",
+      "id": "4fb905d9-4056-4232-b3d6-b13bc418ce90",
       "name": "Montar prompt",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -179,13 +180,13 @@
         "assignments": {
           "assignments": [
             {
-              "id": "e800bfb9-9908-4e5b-8a34-2ce8fb77a0c0",
+              "id": "3b76960d-0536-4376-ad96-9d3c54937d3c",
               "name": "modelo",
-              "value": "llama3.2:1b",
+              "value": "={{ $env.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}",
               "type": "string"
             },
             {
-              "id": "095d0679-fdca-43cc-8a19-b3a493e9907d",
+              "id": "b2f9356d-510b-45ea-affe-c0b46fa0f2f7",
               "name": "prompt",
               "value": "={{ 'Você é o ATA, um assistente de trabalho autônomo. Responda em português, de forma direta e objetiva.\\n' + 'Use APENAS o conteúdo da nota abaixo como contexto. Se a resposta não estiver na nota, diga que não encontrou.\\n\\n' + '### Nota: ' + $('Normalizar entrada').first().json.nota + '.md\\n' + $json.data + '\\n\\n' + '### Pergunta\\n' + $('Normalizar entrada').first().json.pergunta }}",
               "type": "string"
@@ -196,8 +197,8 @@
       }
     },
     {
-      "id": "24bafd55-ce48-4a9e-90e5-06ddf5479b07",
-      "name": "Perguntar ao Ollama",
+      "id": "8a5cb682-b0dd-40b6-b726-0a8c4ab927f7",
+      "name": "Perguntar ao Gemini",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -206,17 +207,26 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "http://ollama:11434/api/generate",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $json.modelo }}:generateContent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-goog-api-key",
+              "value": "={{ $env.GEMINI_API_KEY }}"
+            }
+          ]
+        },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: $json.modelo, prompt: $json.prompt, stream: false, options: { temperature: 0.2 } }) }}",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.prompt }] }], generationConfig: { temperature: 0.2 } }) }}",
         "options": {
-          "timeout": 300000
+          "timeout": 60000
         }
       }
     },
     {
-      "id": "3c7a6c11-5e38-487d-bb4e-d4af3eb00159",
+      "id": "d5973862-a1d5-458d-849e-8f066f050704",
       "name": "Montar registro",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -228,21 +238,21 @@
         "assignments": {
           "assignments": [
             {
-              "id": "dc12f274-b908-4fbb-a9f8-436a35101f13",
+              "id": "dc1de1cb-08c9-4a63-8aa8-1a66791a5688",
               "name": "resposta",
-              "value": "={{ String($json.response || '').trim() }}",
+              "value": "={{ (($json.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('') || '').trim() }}",
               "type": "string"
             },
             {
-              "id": "ca7fac95-a901-4c0c-8007-9bd7f90b9062",
+              "id": "f15d14af-196c-4bea-84c9-45a5370e48f5",
               "name": "arquivo_historico",
               "value": "=/obsidian/ATA/Historico/{{ $now.toFormat('yyyy-MM-dd') }}.md",
               "type": "string"
             },
             {
-              "id": "709a3c52-7f8f-4bca-b0ea-a0bd198a1597",
+              "id": "9c2aef33-c333-4174-b48d-64ad2bf38962",
               "name": "registro",
-              "value": "={{ '\\n## ' + $now.toFormat('HH:mm:ss') + ' - Consulta a [[' + $('Normalizar entrada').first().json.nota + ']]\\n' + '- **Origem:** ' + $('Normalizar entrada').first().json.origem + '\\n' + '- **Modelo:** ' + $('Montar prompt').first().json.modelo + '\\n' + '- **Pergunta:** ' + $('Normalizar entrada').first().json.pergunta + '\\n' + '- **Resposta:**\\n\\n' + String($json.response || '').trim() + '\\n' }}",
+              "value": "={{ '\\n## ' + $now.toFormat('HH:mm:ss') + ' - Consulta a [[' + $('Normalizar entrada').first().json.nota + ']]\\n' + '- **Origem:** ' + $('Normalizar entrada').first().json.origem + '\\n' + '- **Modelo:** ' + $('Montar prompt').first().json.modelo + '\\n' + '- **Pergunta:** ' + $('Normalizar entrada').first().json.pergunta + '\\n' + '- **Resposta:**\\n\\n' +  (($json.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('') || '').trim() + '\\n' }}",
               "type": "string"
             }
           ]
@@ -251,7 +261,7 @@
       }
     },
     {
-      "id": "82436315-56cb-4753-b5b2-4a99fb5861f8",
+      "id": "a7dab56e-743c-42b1-a8d7-a47a76894cde",
       "name": "Converter registro",
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,
@@ -267,7 +277,7 @@
       }
     },
     {
-      "id": "c5bf0e07-c8b3-4a84-843b-1302ce735bbc",
+      "id": "066a2f3c-f47e-46ae-b1f1-e6dae48d5257",
       "name": "Salvar no Historico",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
@@ -285,7 +295,7 @@
       }
     },
     {
-      "id": "29c9cc3b-6272-45f3-9df0-c7307a050f12",
+      "id": "cb80ec41-442c-4e40-b6ac-b47c6c78eb6f",
       "name": "Responder",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -300,7 +310,7 @@
       }
     },
     {
-      "id": "06434cd3-6cab-4f58-8bae-c5a1af744b86",
+      "id": "47ec8f26-8f6b-4ebc-8f1e-6b80ffbc0217",
       "name": "Responder nota inexistente",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -406,14 +416,14 @@
       "main": [
         [
           {
-            "node": "Perguntar ao Ollama",
+            "node": "Perguntar ao Gemini",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Perguntar ao Ollama": {
+    "Perguntar ao Gemini": {
       "main": [
         [
           {
