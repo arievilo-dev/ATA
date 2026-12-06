@@ -1,50 +1,43 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.3.0-blue)
+![Versão](https://img.shields.io/badge/versão-0.4.0-blue)
 
-> **Versão atual:** `0.3.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.4.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
-- **google ai (gemini flash-lite)**: modelo leve e rápido via API (`GEMINI_API_KEY`) para linguagem natural, síntese de respostas e futuras transcrições multimodais — sem sobrecarregar CPU/RAM locais
+- **caddy + pwa (`web/`)**: interface web instalável (texto, gravação de áudio e respostas faladas) com login por senha e proxy reverso HTTPS seguro (~15 MB de RAM)
+- **google ai (`gemini-3.5-flash-lite` + `gemini-3.8-flash-lite-tts`)**: transcrição multimodal de voz, interpretação de linguagem natural e síntese de voz neural (TTS)
 - **obsidian**: base de conhecimento e memória/histórico do ATA
-- **n8n**: orquestra tudo (recebe pedidos, lê o Obsidian, consulta o Gemini, opera o Notion e grava o histórico)
-- **ollama** *(opcional, desativado por padrão via profile `local-llm`)*: disponível no `docker-compose.yaml` apenas para máquinas com GPU/hardware dedicado
+- **n8n**: orquestra autenticação, Obsidian, Gemini, Notion e futuras integrações de casa inteligente
+- **ollama** *(opcional, profile `local-llm`)* e **cloudflared** *(opcional, profile `internet`)*
 
 ```mermaid
 flowchart LR
-  U["Você (app/site/curl)"] -->|webhook| N[n8n]
-  N -->|lê contexto e guia| V[("Vault ATA")]
-  N -->|interpreta e sintetiza| G["Google AI (Gemini Flash-Lite)"]
+  U["Celular / PC (PWA ATA)<br/>Texto + Microfone + Voz"] -->|HTTPS :8443 LAN<br/>ou Tailscale Funnel| CD[Caddy Gateway]
+  CD -->|"/api/*" autenticado| N[n8n]
+  N -->|lê contexto e grava log| V[("Vault ATA")]
+  N -->|áudio, intenção e TTS| G["Google AI (Gemini)"]
   N -->|CRUD seguro| NT[Notion]
-  N -->|grava histórico e mapa| V
   B["Obsidian (navegador)"] --- V
 ```
 
-## Configuração Inicial (`.env`)
+## Configuração Inicial
 
-Copie `.env.example` para `.env` e preencha:
-- `IP_LOCAL`: IP do servidor na rede local
-- `NOTION_API_KEY`: token da integração interna `ATA` em https://www.notion.so/profile/integrations
-- `GEMINI_API_KEY`: chave gerada em https://aistudio.google.com/apikey
-- `GEMINI_MODEL`: modelo leve padrão (`gemini-3.5-flash-lite`)
-
-```bash
-cp -n .env.example .env
-```
+1. Copie `.env.example` para `.env` e preencha `IP_LOCAL`, `NOTION_API_KEY` e `GEMINI_API_KEY`:
+   ```bash
+   cp -n .env.example .env
+   ```
+2. Cadastre seu usuário e senha (salvo com hash SHA-256 em `config/usuarios-ata.json`, fora do Git e do Obsidian):
+   ```bash
+   python3 scripts/gerar-usuario.py arievilo --nome "Davidson" --perfil admin
+   ```
 
 ## Deploy
 
 ```bash
 docker compose up -d
 ```
-
-Ordem de inicialização:
-1. `vault-init` copia arquivos novos de `vault-template/` para o volume `ata_vault` (sem sobrescrever notas existentes) e encerra.
-2. `obsidian` sobe.
-3. `n8n` sobe por último.
-
-*(O `ollama` não sobe no deploy padrão para economizar ~1,3 GB de RAM. Caso queira subi-lo em outro hardware: `docker compose --profile local-llm up -d`).*
 
 ### Parar e continuar
 ```bash
@@ -54,56 +47,60 @@ docker compose start   # continua
 
 ## Acessos
 
-| Serviço | No servidor | Na rede local (`IP_LOCAL` do `.env`) |
-| :--- | :--- | :--- |
-| n8n | http://localhost:5678 | http://IP_LOCAL:5678 |
-| Obsidian | http://localhost:3000 | **https**://IP_LOCAL:3001 (aceite o certificado autoassinado) |
+| Serviço | No servidor | Na rede local (`IP_LOCAL` do `.env`) | Na internet (Opção A — Tailscale Funnel) |
+| :--- | :--- | :--- | :--- |
+| **App ATA (PWA)** | http://localhost:8080 | **https**://IP_LOCAL:8443 | **https**://`<servidor>.<tailnet>.ts.net` |
+| **n8n (Admin)** | http://localhost:5678 | http://IP_LOCAL:5678 | *Não exposto (somente LAN)* |
+| **Obsidian** | http://localhost:3000 | **https**://IP_LOCAL:3001 | *Não exposto (somente LAN)* |
 
-> O Obsidian (imagem linuxserver) exige HTTPS para funcionar fora do `localhost`. Na rede local (PC ou celular), use a porta **3001** com `https://`.
+> Para gravar áudio pelo celular na rede Wi-Fi local, use sempre **`https://IP_LOCAL:8443`** (navegadores bloqueiam o microfone em conexões `http://`).
 
-## Vault do ATA
+Guia completo de usuários, instalação no celular e Tailscale Funnel / domínio próprio: [docs/frontend/setup-pwa-e-internet.md](docs/frontend/setup-pwa-e-internet.md)
 
-O vault fica no volume `ata_vault`, compartilhado entre os containers:
-- Obsidian: `/config/ATA`
-- n8n: `/obsidian/ATA`
+## Estrutura de Dados e Credenciais
 
-```
-ATA/
-├── preferencias.md              # preferências do usuário (contexto para a IA)
-├── Integracoes/
-│   ├── notion-guia.md           # objetivos e regras de cada área do Notion (manual)
-│   └── notion-mapa.md           # IDs, colunas e seções sincronizados pelo n8n (automático)
-├── Historico/                   # gerado pelo n8n: um arquivo por dia (AAAA-MM-DD.md)
-└── Tarefas/                     # reservado para as próximas fases
-```
+- **Credenciais de acesso ao ATA (`config/usuarios-ata.json`):** montado somente-leitura no n8n em `/auth/usuarios-ata.json`, preparado para múltiplos perfis (`admin`, `morador`, `casa`) e tokens fixos de dispositivos IoT.
+- **Vault do Obsidian (`ata_vault`):**
+  ```
+  ATA/
+  ├── preferencias.md              # preferências do usuário (contexto para a IA)
+  ├── Integracoes/
+  │   ├── notion-guia.md           # objetivos e regras de cada área do Notion (manual)
+  │   └── notion-mapa.md           # IDs, colunas e seções sincronizados pelo n8n (automático)
+  ├── Historico/                   # gerado pelo n8n: um arquivo por dia (AAAA-MM-DD.md)
+  └── Tarefas/                     # reservado para as próximas fases
+  ```
 
 ## Fluxos do n8n
 
-Os workflows ficam versionados em `n8n/workflows/` e são montados no container em `/workflows`.
-
-### Importar / Atualizar
+### Importar / Atualizar todos os fluxos
 ```bash
 docker exec n8n n8n import:workflow --input=/workflows/ata-ler-obsidian.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-notion.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-notion-assistente.json
+docker exec n8n n8n import:workflow --input=/workflows/ata-auth.json
+docker exec n8n n8n import:workflow --input=/workflows/ata-assistente.json
 ```
-Depois, abra cada workflow no n8n e clique em **Publish / Activate** para ativar a versão mais recente nos webhooks de produção.
+Depois, abra cada workflow em `http://IP_LOCAL:5678` e clique em **Publish**.
 
-### 1. `ATA - Ler nota do Obsidian` (`POST /webhook/ata`)
-Lê `ATA/<nota>.md`, responde à pergunta com o Gemini Flash-Lite usando a nota como contexto e registra em `ATA/Historico/AAAA-MM-DD.md`.
-- Guia detalhado: [docs/n8n/deploy-test-beta.md](docs/n8n/deploy-test-beta.md)
+| Fluxo | Endpoint | Função |
+| :--- | :--- | :--- |
+| `ATA - Autenticacao Web` | `POST /webhook/ata/auth/login` | Valida `usuarios-ata.json` e emite token assinado (30 dias) para o PWA. |
+| `ATA - Assistente Unificado (Web e Voz)` | `POST /webhook/ata/assistente` | Valida token, transcreve áudio multimodal, orquestra Notion/Obsidian/Conversa, gera TTS opcional e grava histórico. |
+| `ATA - Notion CRUD e Mapeamento` | `POST /webhook/ata/notion` | Motor direto de CRUD e mapeamento do Notion com blocklist de segurança. |
+| `ATA - Notion Assistente (IA)` | `POST /webhook/ata/notion/comando` | Webhook local direto de comandos em texto para o Notion. |
+| `ATA - Ler nota do Obsidian` | `POST /webhook/ata` | Consulta notas específicas do vault com Gemini. |
 
-### 2. `ATA - Notion CRUD e Mapeamento` (`POST /webhook/ata/notion`)
-Mapeia páginas/databases do Notion em `Integracoes/notion-mapa.md` e executa `ler`, `criar`, `editar` e `apagar` em listas `to_do`, toggles e databases (incluindo filtros de eventos fora da rotina e intervalos de datas), com bloqueio automático de páginas sensíveis.
-
-### 3. `ATA - Notion Assistente (IA)` (`POST /webhook/ata/notion/comando`)
-Recebe perguntas ou ordens em português natural, consulta `preferencias.md` + `notion-guia.md`, usa o Gemini Flash-Lite para planejar a ação, executa no Notion, sintetiza uma resposta direta em português e grava tudo no `Historico/`.
-- Guia completo: [docs/n8n/notion-setup.md](docs/n8n/notion-setup.md)
+Documentação complementar:
+- [docs/frontend/setup-pwa-e-internet.md](docs/frontend/setup-pwa-e-internet.md)
+- [docs/n8n/notion-setup.md](docs/n8n/notion-setup.md)
+- [docs/n8n/deploy-test-beta.md](docs/n8n/deploy-test-beta.md)
 
 ## Histórico de Versões
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.4.0`** | Interface Web/PWA instalável (`web/`), gateway HTTPS Caddy, login multiusuário/IoT via `usuarios-ata.json`, entrada por voz com transcrição multimodal Gemini, respostas faladas (TTS nativo e Gemini TTS) e preparação para Tailscale Funnel / Cloudflare Tunnel. |
 | **`0.3.0`** | Integração completa com Notion (mapeamento, CRUD em páginas/databases, eventos fora da rotina e blocklist de segurança) e migração da IA para Google AI (`Gemini 3.5 Flash-Lite`). |
 | **`0.2.0`** | Vault dedicado (`ata_vault`), template inicial do Obsidian e primeiro fluxo do n8n lendo notas e gravando histórico diário. |
 | **`0.1.1`** | Criação automática de volumes persistentes, auto-pull inicial e padronização do Docker Compose e regras do repositório. |
