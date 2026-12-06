@@ -23,7 +23,13 @@ Para mudar uma regra, edite o arquivo em `.agents/rules/`, nunca este `CLAUDE.md
 ## Contexto rápido do projeto
 
 - Visão geral, versão atual e histórico: `README.md`.
-- PWA: `web/` (`app.js`, `sw.js`; atualize o `CACHE_NAME` em `sw.js` a cada versão).
+- PWA: `web/`. A cada versão, atualize juntos o `CACHE_NAME` e o `ASSET_VERSION` em `sw.js` e o `?v=` de
+  `app.js`/`styles.css` no `index.html`. O Cloudflare guarda `.js`/`.css` por URL, e HTML novo com JS velho deixa a tela vazia.
 - Fluxos do n8n: `n8n/workflows/*.json` (o código dos nós `Code` fica em `jsCode`). Depois de alterar,
   o usuário precisa reimportar o fluxo e clicar em **Publish** no n8n.
 - Documentação complementar: `docs/`.
+
+## Ao final de cada tarefa
+
+Se o usuário precisar fazer algo (reimportar fluxo, Publish no n8n, reiniciar container, limpar cache,
+purgar o Cloudflare), termine com um **passo a passo numerado** com os comandos exatos e o resultado esperado.
