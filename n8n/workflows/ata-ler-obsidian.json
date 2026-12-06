@@ -1,0 +1,465 @@
+{
+  "id": "ATAlerObsidian01",
+  "name": "ATA - Ler nota do Obsidian",
+  "active": false,
+  "nodes": [
+    {
+      "id": "0af1206b-4b23-47db-b754-4ee1d839a1f4",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "cb773eb4-f46a-4ef0-ad7e-6a4926d54fcd",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ata",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "a5599ed1-ab43-463c-b70f-31371cadeaa2",
+      "name": "Teste manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "a098bd25-c64e-48d0-9c2b-cf5c7fa464c8",
+      "name": "Entrada de teste",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        220
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a69e1707-001b-4b76-9958-46eb5c67b07e",
+              "name": "nota",
+              "value": "preferencias",
+              "type": "string"
+            },
+            {
+              "id": "ec9982a1-9786-4cff-a44e-6cffeba4519e",
+              "name": "pergunta",
+              "value": "Qual é a minha ferramenta de calendário oficial?",
+              "type": "string"
+            },
+            {
+              "id": "b6844a2f-8028-4482-93cd-ce4007bdd671",
+              "name": "origem",
+              "value": "manual",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6175f7c4-d762-4582-bbf3-6fd409beddf7",
+      "name": "Normalizar entrada",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5069f5de-54f1-4911-becf-956a1a613ff7",
+              "name": "nota",
+              "value": "={{ String($json.body?.nota ?? $json.query?.nota ?? $json.nota ?? 'preferencias').replace(/\\.md$/i, '').replace(/\\.\\./g, '').replace(/^\\/+/, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "60dcb2ba-7082-413f-a56c-8268552c3ea4",
+              "name": "pergunta",
+              "value": "={{ String($json.body?.pergunta ?? $json.query?.pergunta ?? $json.pergunta ?? 'Resuma esta nota em até 3 linhas.') }}",
+              "type": "string"
+            },
+            {
+              "id": "76143163-8137-43bf-bafd-dd07253d0e6d",
+              "name": "origem",
+              "value": "={{ $json.origem ?? 'webhook' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "aacf0d7d-6d0d-4c15-8935-d8acd4ecceba",
+      "name": "Ler nota do Obsidian",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "=/obsidian/ATA/{{ $json.nota }}.md",
+        "options": {}
+      }
+    },
+    {
+      "id": "eaca4306-f3eb-48c9-9028-261d15599f5a",
+      "name": "Nota existe?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0885052c-bc5b-4d1c-9852-de1bab648010",
+              "leftValue": "={{ !!($input.item.binary && $input.item.binary.data) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5d6f335d-51bc-4adf-a671-e6abff66e2d6",
+      "name": "Extrair texto",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -100
+      ],
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "8da74f82-33f6-4721-b0ef-b0c7e52abdb2",
+      "name": "Montar prompt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1320,
+        -100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e800bfb9-9908-4e5b-8a34-2ce8fb77a0c0",
+              "name": "modelo",
+              "value": "llama3.2:1b",
+              "type": "string"
+            },
+            {
+              "id": "095d0679-fdca-43cc-8a19-b3a493e9907d",
+              "name": "prompt",
+              "value": "={{ 'Você é o ATA, um assistente de trabalho autônomo. Responda em português, de forma direta e objetiva.\\n' + 'Use APENAS o conteúdo da nota abaixo como contexto. Se a resposta não estiver na nota, diga que não encontrou.\\n\\n' + '### Nota: ' + $('Normalizar entrada').first().json.nota + '.md\\n' + $json.data + '\\n\\n' + '### Pergunta\\n' + $('Normalizar entrada').first().json.pergunta }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "24bafd55-ce48-4a9e-90e5-06ddf5479b07",
+      "name": "Perguntar ao Ollama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $json.modelo, prompt: $json.prompt, stream: false, options: { temperature: 0.2 } }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "id": "3c7a6c11-5e38-487d-bb4e-d4af3eb00159",
+      "name": "Montar registro",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1760,
+        -100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dc12f274-b908-4fbb-a9f8-436a35101f13",
+              "name": "resposta",
+              "value": "={{ String($json.response || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "ca7fac95-a901-4c0c-8007-9bd7f90b9062",
+              "name": "arquivo_historico",
+              "value": "=/obsidian/ATA/Historico/{{ $now.toFormat('yyyy-MM-dd') }}.md",
+              "type": "string"
+            },
+            {
+              "id": "709a3c52-7f8f-4bca-b0ea-a0bd198a1597",
+              "name": "registro",
+              "value": "={{ '\\n## ' + $now.toFormat('HH:mm:ss') + ' - Consulta a [[' + $('Normalizar entrada').first().json.nota + ']]\\n' + '- **Origem:** ' + $('Normalizar entrada').first().json.origem + '\\n' + '- **Modelo:** ' + $('Montar prompt').first().json.modelo + '\\n' + '- **Pergunta:** ' + $('Normalizar entrada').first().json.pergunta + '\\n' + '- **Resposta:**\\n\\n' + String($json.response || '').trim() + '\\n' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "82436315-56cb-4753-b5b2-4a99fb5861f8",
+      "name": "Converter registro",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        -100
+      ],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "registro",
+        "binaryPropertyName": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "c5bf0e07-c8b3-4a84-843b-1302ce735bbc",
+      "name": "Salvar no Historico",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        -100
+      ],
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Montar registro').first().json.arquivo_historico }}",
+        "dataPropertyName": "data",
+        "options": {
+          "append": true
+        }
+      }
+    },
+    {
+      "id": "29c9cc3b-6272-45f3-9df0-c7307a050f12",
+      "name": "Responder",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2420,
+        -100
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, nota: $('Normalizar entrada').first().json.nota, pergunta: $('Normalizar entrada').first().json.pergunta, resposta: $('Montar registro').first().json.resposta, historico: $('Montar registro').first().json.arquivo_historico.replace('/obsidian/', '') }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "06434cd3-6cab-4f58-8bae-c5a1af744b86",
+      "name": "Responder nota inexistente",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        120
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, erro: 'Nota não encontrada: ATA/' + $('Normalizar entrada').first().json.nota + '.md' }) }}",
+        "options": {
+          "responseCode": 404
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalizar entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Teste manual": {
+      "main": [
+        [
+          {
+            "node": "Entrada de teste",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entrada de teste": {
+      "main": [
+        [
+          {
+            "node": "Normalizar entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar entrada": {
+      "main": [
+        [
+          {
+            "node": "Ler nota do Obsidian",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler nota do Obsidian": {
+      "main": [
+        [
+          {
+            "node": "Nota existe?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nota existe?": {
+      "main": [
+        [
+          {
+            "node": "Extrair texto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder nota inexistente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair texto": {
+      "main": [
+        [
+          {
+            "node": "Montar prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar prompt": {
+      "main": [
+        [
+          {
+            "node": "Perguntar ao Ollama",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Perguntar ao Ollama": {
+      "main": [
+        [
+          {
+            "node": "Montar registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar registro": {
+      "main": [
+        [
+          {
+            "node": "Converter registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Converter registro": {
+      "main": [
+        [
+          {
+            "node": "Salvar no Historico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar no Historico": {
+      "main": [
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
