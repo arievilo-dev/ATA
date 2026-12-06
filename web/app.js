@@ -2,6 +2,7 @@
   const SESSION_KEY = 'ata_session_v1';
   const PREFS_KEY = 'ata_ui_prefs_v1';
   const HISTORY_KEY = 'ata_chat_history_v1';
+  const CONTEXT_KEY = 'ata_chat_context_v1';
   const MAX_HISTORY_ITEMS = 8;
 
   const loginView = document.getElementById('login-view');
@@ -34,6 +35,7 @@
   let session = loadSession();
   let prefs = loadPrefs();
   let chatHistory = loadHistory();
+  let chatContext = loadContext();
   let busy = false;
   let currentAudio = null;
 
@@ -90,10 +92,41 @@
     sessionStorage.setItem(HISTORY_KEY, JSON.stringify(chatHistory));
   }
 
+  // Contexto estruturado da conversa: última pessoa citada + pendência da última ação incompleta
+  function emptyContext() {
+    return { ultima_pessoa: '', pendencia: null };
+  }
+
+  function loadContext() {
+    try {
+      const c = JSON.parse(sessionStorage.getItem(CONTEXT_KEY) || 'null');
+      if (c && typeof c === 'object') {
+        return {
+          ultima_pessoa: typeof c.ultima_pessoa === 'string' ? c.ultima_pessoa : '',
+          pendencia: c.pendencia && typeof c.pendencia === 'object' ? c.pendencia : null,
+        };
+      }
+    } catch (_) {}
+    return emptyContext();
+  }
+
+  function saveContext() {
+    sessionStorage.setItem(CONTEXT_KEY, JSON.stringify(chatContext));
+  }
+
+  // Remove marcações de markdown (**, __, crases) do texto exibido
+  function stripMarkdown(text) {
+    return String(text || '')
+      .replace(/\*\*|__/g, '')
+      .replace(/`+/g, '');
+  }
+
   function clearConversationUiAndMemory() {
     stopSpeaking();
     chatHistory = [];
+    chatContext = emptyContext();
     sessionStorage.removeItem(HISTORY_KEY);
+    sessionStorage.removeItem(CONTEXT_KEY);
     messagesEl.querySelectorAll('.msg').forEach((el) => el.remove());
     if (emptyState) emptyState.classList.remove('hidden');
   }
@@ -196,11 +229,13 @@
     window.speechSynthesis.speak(utter);
   }
 
-  function appendMessage({ role, text, metaLabel, isError, audioB64, audioMime }) {
+  function appendMessage({ role, text, metaLabel, isError, audioB64, audioMime, hint }) {
     if (emptyState) emptyState.classList.add('hidden');
+    if (role === 'assistant') text = stripMarkdown(text);
 
     const el = document.createElement('div');
     el.className = `msg ${role}${isError ? ' error' : ''}`;
+    if (hint) el.title = hint;
 
     const meta = document.createElement('div');
     meta.className = 'msg-meta';
@@ -254,6 +289,7 @@
           audio_mime: audioMime,
           voz_ia: prefs.autoTts && prefs.voiceMode === 'ia',
           historico_conversa: chatHistory.slice(-MAX_HISTORY_ITEMS),
+          contexto_conversa: chatContext,
         }),
       });
 
@@ -269,6 +305,9 @@
       thinkingBody.parentElement.remove();
 
       if (!data.ok) {
+        // Erro do servidor: descarta a pendência para não reaproveitá-la por engano (mantém a última pessoa)
+        chatContext.pendencia = null;
+        saveContext();
         if (userBodyEl) userBodyEl.textContent = '(Áudio não processado)';
         appendMessage({ role: 'assistant', text: data.erro || 'Erro ao processar comando.', metaLabel: 'ATA • Erro', isError: true });
         return;
@@ -280,19 +319,34 @@
       }
 
       const domLabel = data.dominio ? `ATA • ${data.dominio.toUpperCase()}` : 'ATA';
+      const mem = data.memoria;
+      const memHint = mem
+        ? `Memória: ${mem.mensagens_recebidas} msgs, pendência: ${mem.pendencia_recebida ? 'sim' : 'não'}${mem.completou_pendencia ? ' (completada)' : ''}, última pessoa: ${mem.usou_ultima_pessoa ? 'usada' : (mem.ultima_pessoa_recebida ? 'sim' : 'não')}`
+        : 'Memória: o servidor não informou (workflow antigo publicado?)';
+      if (window.console && console.debug) console.debug('[ATA]', memHint);
       appendMessage({
         role: 'assistant',
         text: data.resposta,
         metaLabel: domLabel,
         audioB64: data.audio_resposta_base64,
         audioMime: data.audio_resposta_mime,
+        hint: memHint,
       });
+
+      // O servidor devolve o contexto atualizado: pendência some quando a ação é concluída
+      if (data.contexto_conversa && typeof data.contexto_conversa === 'object') {
+        chatContext = {
+          ultima_pessoa: String(data.contexto_conversa.ultima_pessoa || ''),
+          pendencia: data.contexto_conversa.pendencia || null,
+        };
+        saveContext();
+      }
 
       if (textoUsuarioFinal) {
         chatHistory.push({ role: 'user', text: textoUsuarioFinal });
       }
       if (data.resposta) {
-        chatHistory.push({ role: 'assistant', text: data.resposta, dominio: data.dominio || '' });
+        chatHistory.push({ role: 'assistant', text: stripMarkdown(data.resposta), dominio: data.dominio || '' });
       }
       saveHistory();
 
