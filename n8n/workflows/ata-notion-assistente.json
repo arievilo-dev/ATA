@@ -1,0 +1,763 @@
+{
+  "id": "ATANotionAsst001",
+  "name": "ATA - Notion Assistente (IA)",
+  "active": false,
+  "nodes": [
+    {
+      "id": "1f9e5291-ddc3-4635-a7c2-660942bfa1aa",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "fc3e4da8-1324-4a37-b5db-e832994a5558",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ata/notion/comando",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "c0029fb8-ba6b-4c09-92da-a5898eee4baa",
+      "name": "Teste manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ab4cdb5f-ad38-4702-8c9a-8b400cdd7503",
+      "name": "Entrada de teste",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        220
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d15c0b28-4c9e-4a4d-b12e-e83ac1e3180b",
+              "name": "comando",
+              "value": "Quais eventos fora da rotina tenho nos próximos 7 dias?",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ee6bc7b2-888c-4a2f-a5ac-12032dcfcd61",
+      "name": "Normalizar comando",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "97daff14-315f-4585-9667-de5073e7c731",
+              "name": "comando",
+              "value": "={{ String($json.body?.comando ?? $json.body?.pergunta ?? $json.comando ?? '') }}",
+              "type": "string"
+            },
+            {
+              "id": "941d38c6-7cf5-4594-bea4-40bacc69aef1",
+              "name": "tem_gemini_key",
+              "value": "={{ String(Boolean($env.GEMINI_API_KEY && String($env.GEMINI_API_KEY).trim())) }}",
+              "type": "string"
+            },
+            {
+              "id": "30098d01-32e4-43fa-b032-6554f73aef6e",
+              "name": "modelo_gemini",
+              "value": "={{ $env.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b855b83e-a565-4d40-ba78-89655907f64e",
+      "name": "Ler preferencias",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/obsidian/ATA/preferencias.md",
+        "options": {}
+      }
+    },
+    {
+      "id": "16b8fa23-0bfb-445b-8ef2-c583b9b462e5",
+      "name": "Extrair preferencias",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "ee895335-ed0e-46e4-b298-3a9c0d53743e",
+      "name": "Ler notion-guia",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/obsidian/ATA/Integracoes/notion-guia.md",
+        "options": {}
+      }
+    },
+    {
+      "id": "e56f4995-9ba2-4960-90e8-dca2ea75a464",
+      "name": "Extrair notion-guia",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "c9c001fc-9d1b-4e64-8a87-aba6e165def2",
+      "name": "Montar prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "jsCode": "\nconst entrada = $('Normalizar comando').first().json;\nconst temGeminiKey = String(entrada.tem_gemini_key) === 'true';\nif (!temGeminiKey) {\n  return [{\n    json: {\n      erro: true,\n      status_code: 400,\n      mensagem: 'GEMINI_API_KEY não configurada no arquivo .env (ou container n8n não foi recriado após editar o .env).'\n    }\n  }];\n}\n\nconst comando = String(entrada.comando || '').trim();\nif (!comando) {\n  return [{ json: { erro: true, status_code: 400, mensagem: 'Informe o campo \"comando\" com o que deseja fazer ou perguntar no Notion.' } }];\n}\n\nconst preferencias = String($('Extrair preferencias').first()?.json?.data || '');\nconst guia = String($input.first()?.json?.data || '');\n\nconst agoraSp = $now.setZone('America/Sao_Paulo');\nconst dataHoje = agoraSp.toFormat('yyyy-MM-dd');\nconst dataMais7 = agoraSp.plus({ days: 7 }).toFormat('yyyy-MM-dd');\nconst diasPt = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];\nconst diaSemanaHoje = diasPt[agoraSp.weekday % 7];\n\nconst prompt = `Você é o planejador de ações do ATA (Assistente de Trabalho Autônomo).\nConverta o pedido do usuário em APENAS um objeto JSON válido para operar no Notion.\n\nData atual de referência (America/Sao_Paulo):\n- Hoje: ${dataHoje} (${diaSemanaHoje})\n- Daqui a 7 dias: ${dataMais7}\n\nEstrutura do Notion do usuário:\n1. \"Hábitos Atômicos\" (database dentro de CALENDÁRIO (ROTINA)):\n   - Hábitos da rotina semanal: têm \"Dia da Semana\" preenchido e \"Data\" vazia (\"apenas_rotina\": true).\n   - Eventos fora da rotina / compromissos agendados (ex.: consultas, faxina, aniversários, provas, eventos): têm \"Data\" preenchida e \"Dia da Semana\" vazio (\"fora_da_rotina\": true, podendo filtrar por \"data_inicio\" e \"data_fim\" em YYYY-MM-DD).\n   - Status possíveis: \"A fazer\", \"Feito\", \"Fazendo\", \"Não feito\".\n2. \"CALENDÁRIO (ROTINA)\" (página):\n   - Checklists to-do nas seções \"STAND-BY\" (pendências sem data), \"Faculdade\" (toggle), \"Médico\" (toggle).\n3. Outras áreas:\n   - \"A fazeres (Organização Pessoal)\" (tarefas pessoais avulsas, seção \"Avulsos\")\n   - \"Arievilo Dev\" (projetos dev, vídeos e database \"Tasks per Projects\")\n   - \"Davinho & Maria\" (casal: Rolês, Séries/Filmes, Culinária, Presentes, FUTURA CASA)\n   - \"Arievilo_Records\" (música: \"Tarefas (Arievilo_Records)\")\n   - \"MÍDIA REFIPA\" (databases \"Atividades\" e \"Site\")\n\nPreferências:\n${preferencias.slice(0, 500)}\n\nGuia complementar:\n${guia.slice(0, 1800)}\n\nCampos do JSON de saída:\n{\n  \"acao\": \"ler\" | \"criar\" | \"editar\" | \"apagar\" | \"mapear\",\n  \"alvo\": \"nome exato da página ou database\",\n  \"secao\": \"STAND-BY | Faculdade | Médico | Avulsos | ''\",\n  \"fora_da_rotina\": true | false,\n  \"apenas_rotina\": true | false,\n  \"data_inicio\": \"YYYY-MM-DD ou ''\",\n  \"data_fim\": \"YYYY-MM-DD ou ''\",\n  \"texto\": \"texto de novo item (para criar)\",\n  \"busca\": \"texto de item existente (para editar, apagar ou buscar)\",\n  \"novo_texto\": \"novo texto apenas se for renomear, senão ''\",\n  \"concluido\": true | false | null,\n  \"status\": \"status da database se aplicável ou ''\",\n  \"dia_semana\": [\"Segunda\", ...],\n  \"hora\": \"HH:mm ou ''\",\n  \"prioridade\": \"Baixa | Alta | Obrigatório | ''\",\n  \"data\": \"YYYY-MM-DD para criar/editar evento datado ou ''\"\n}\n\nExemplos:\n1) \"Quais eventos fora da rotina tenho nos próximos 7 dias?\"\n{\"acao\":\"ler\",\"alvo\":\"Hábitos Atômicos\",\"secao\":\"\",\"fora_da_rotina\":true,\"apenas_rotina\":false,\"data_inicio\":\"${dataHoje}\",\"data_fim\":\"${dataMais7}\",\"texto\":\"\",\"busca\":\"\",\"novo_texto\":\"\",\"concluido\":null,\"status\":\"\",\"dia_semana\":[],\"hora\":\"\",\"prioridade\":\"\",\"data\":\"\"}\n\n2) \"O que tem em STAND-BY no meu calendário?\"\n{\"acao\":\"ler\",\"alvo\":\"CALENDÁRIO (ROTINA)\",\"secao\":\"STAND-BY\",\"fora_da_rotina\":false,\"apenas_rotina\":false,\"data_inicio\":\"\",\"data_fim\":\"\",\"texto\":\"\",\"busca\":\"\",\"novo_texto\":\"\",\"concluido\":null,\"status\":\"\",\"dia_semana\":[],\"hora\":\"\",\"prioridade\":\"\",\"data\":\"\"}\n\n3) \"Adiciona comprar filtro de linha no meu calendário\"\n{\"acao\":\"criar\",\"alvo\":\"CALENDÁRIO (ROTINA)\",\"secao\":\"STAND-BY\",\"fora_da_rotina\":false,\"apenas_rotina\":false,\"data_inicio\":\"\",\"data_fim\":\"\",\"texto\":\"Comprar filtro de linha\",\"busca\":\"\",\"novo_texto\":\"\",\"concluido\":false,\"status\":\"\",\"dia_semana\":[],\"hora\":\"\",\"prioridade\":\"\",\"data\":\"\"}\n\n4) \"Agenda Dentista dia 2026-12-18 às 15:00 com prioridade Obrigatório\"\n{\"acao\":\"criar\",\"alvo\":\"Hábitos Atômicos\",\"secao\":\"\",\"fora_da_rotina\":true,\"apenas_rotina\":false,\"data_inicio\":\"\",\"data_fim\":\"\",\"texto\":\"Dentista\",\"busca\":\"\",\"novo_texto\":\"\",\"concluido\":null,\"status\":\"A fazer\",\"dia_semana\":[],\"hora\":\"15:00\",\"prioridade\":\"Obrigatório\",\"data\":\"2026-12-18\"}\n\nPedido atual do usuário: ${JSON.stringify(comando)}`;\n\nreturn [{\n  json: {\n    erro: false,\n    comando,\n    preferencias,\n    data_hoje: dataHoje,\n    modelo: entrada.modelo_gemini || 'gemini-3.5-flash-lite',\n    prompt,\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "55667a4e-bd60-4997-b369-30651fe96b75",
+      "name": "Comando vazio?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f180b37e-3ec7-4f7d-99e2-72bcf82cf020",
+              "leftValue": "={{ Boolean($json.erro) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "11300dcc-2a9b-4ed5-a2b4-435688d6037e",
+      "name": "Responder erro comando",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        -140
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, erro: $json.mensagem }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "957b1eae-99de-4e19-ab69-dbf13976b23c",
+      "name": "Interpretar com Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        60
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $json.modelo }}:generateContent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-goog-api-key",
+              "value": "={{ $env.GEMINI_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.prompt }] }], generationConfig: { temperature: 0.1, responseMimeType: 'application/json' } }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "40280135-ee1a-42f4-89dc-6b716ea88ce6",
+      "name": "Validar intencao da IA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        60
+      ],
+      "parameters": {
+        "jsCode": "\nconst ctxPrompt = $('Montar prompt').first().json;\nconst comando = ctxPrompt.comando;\nconst respGemini = $input.first().json || {};\n\nif (respGemini.error) {\n  const msg = respGemini.error?.message || JSON.stringify(respGemini.error);\n  return [{\n    json: {\n      erro: true,\n      status_code: Number(respGemini.error?.code || 502),\n      mensagem: `Erro na API do Gemini: ${msg}`\n    }\n  }];\n}\n\nconst rawResp = (($input.first().json?.candidates?.[0]?.content?.parts || [])\n  .filter(p => !p.thought)\n  .map(p => p.text || '')\n  .join('') || '{}').trim();\n\nfunction norm(s) {\n  return String(s || '')\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .toLowerCase()\n    .trim();\n}\n\nlet parsed = {};\ntry {\n  parsed = JSON.parse(rawResp);\n} catch (e) {\n  const m = rawResp.match(/\\{[\\s\\S]*\\}/);\n  if (m) {\n    try { parsed = JSON.parse(m[0]); } catch (e2) {}\n  }\n}\n\nconst nCmd = norm(comando);\nlet acao = norm(parsed.acao || '');\n\nif (!['ler', 'criar', 'editar', 'apagar', 'mapear'].includes(acao)) {\n  if (/(mapear|sincronizar mapa|atualizar mapa)/.test(nCmd)) acao = 'mapear';\n  else if (/(apag|remov|exclu|delet)/.test(nCmd)) acao = 'apagar';\n  else if (/(conclu|marca|desmarca|feit|atualiz|edit|renome|mudar status)/.test(nCmd)) acao = 'editar';\n  else if (/(adicion|cria|criar|inser|coloca|agend|nova tarefa|novo habito)/.test(nCmd)) acao = 'criar';\n  else acao = 'ler';\n}\n\n// Trava de segurança contra exclusão não solicitada\nif (acao === 'apagar' && !/(apag|remov|exclu|delet|tirar)/.test(nCmd)) {\n  return [{\n    json: {\n      erro: true,\n      status_code: 400,\n      mensagem: 'Trava de segurança: a IA interpretou \"apagar\", mas seu comando não contém pedido explícito de exclusão (apagar/remover/excluir).'\n    }\n  }];\n}\n\nconst payloadCrud = {\n  acao,\n  origem: 'assistente-gemini',\n  alvo: parsed.alvo || 'CALENDÁRIO (ROTINA)',\n};\n\nif (parsed.secao) payloadCrud.secao = parsed.secao;\nif (parsed.fora_da_rotina === true) payloadCrud.fora_da_rotina = true;\nif (parsed.apenas_rotina === true) payloadCrud.apenas_rotina = true;\nif (parsed.data_inicio) payloadCrud.data_inicio = parsed.data_inicio;\nif (parsed.data_fim) payloadCrud.data_fim = parsed.data_fim;\nif (parsed.texto) payloadCrud.texto = parsed.texto;\nif (parsed.busca) payloadCrud.busca = parsed.busca;\nif (parsed.novo_texto) payloadCrud.novo_texto = parsed.novo_texto;\nif (typeof parsed.concluido === 'boolean') payloadCrud.concluido = parsed.concluido;\nif (parsed.status) payloadCrud.status = parsed.status;\nif (Array.isArray(parsed.dia_semana) && parsed.dia_semana.length) payloadCrud.dia_semana = parsed.dia_semana;\nif (parsed.hora) payloadCrud.hora = parsed.hora;\nif (parsed.prioridade) payloadCrud.prioridade = parsed.prioridade;\nif (parsed.data) payloadCrud.data = parsed.data;\n\nreturn [{\n  json: {\n    erro: false,\n    comando,\n    modelo: ctxPrompt.modelo,\n    intencao_ia: payloadCrud,\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "af8d5226-0752-4c4b-a511-b05a6f592241",
+      "name": "Bloqueado pela trava?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2420,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "67bcff26-cc75-4b6b-88f7-ca3298642aa2",
+              "leftValue": "={{ Boolean($json.erro) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "67a4d0f9-9127-44cb-a92a-ef0fc81f9362",
+      "name": "Responder trava seguranca",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        -100
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, erro: $json.mensagem }) }}",
+        "options": {
+          "responseCode": "={{ Number($json.status_code || 400) }}"
+        }
+      }
+    },
+    {
+      "id": "8ae7573d-e168-48af-8514-ca226b05bfec",
+      "name": "Executar no Motor Notion",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        100
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5678/webhook/ata/notion",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.intencao_ia) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "fa116bb4-cecd-4e86-9fdf-e2b276e0b30e",
+      "name": "Montar sintese",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        100
+      ],
+      "parameters": {
+        "jsCode": "\nconst ctxPrompt = $('Montar prompt').first().json;\nconst ctxIntencao = $('Validar intencao da IA').first().json;\nconst resNotion = $input.first().json || {};\n\nif (!resNotion.ok) {\n  return [{\n    json: {\n      precisa_sintese: false,\n      resposta_direta: resNotion.erro || 'Não foi possível concluir a operação no Notion.',\n      resultado_notion: resNotion,\n    }\n  }];\n}\n\nconst promptSintese = `Você é o ATA (Assistente de Trabalho Autônomo).\nResponda ao usuário em português seguindo estritamente as preferências abaixo (direto, objetivo, sem enrolação).\nBaseie-se EXCLUSIVAMENTE nos dados retornados do Notion abaixo. Não invente eventos nem tarefas.\nData de hoje: ${ctxPrompt.data_hoje}.\n\nPreferências do usuário:\n${ctxPrompt.preferencias.slice(0, 400)}\n\nPedido do usuário:\n${ctxIntencao.comando}\n\nDados reais retornados do Notion:\n${JSON.stringify(resNotion, null, 2).slice(0, 12000)}`;\n\nreturn [{\n  json: {\n    precisa_sintese: true,\n    modelo: ctxIntencao.modelo,\n    prompt_sintese: promptSintese,\n    resultado_notion: resNotion,\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "d666d533-43aa-44f5-9b4d-368bf769fbd0",
+      "name": "Notion retornou OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "15334851-28cc-4937-8424-5aa45e52b228",
+              "leftValue": "={{ Boolean($json.precisa_sintese) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4644d25d-85e8-4838-8005-b67c2e844a6e",
+      "name": "Gerar resposta Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3300,
+        20
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $json.modelo }}:generateContent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-goog-api-key",
+              "value": "={{ $env.GEMINI_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.prompt_sintese }] }], generationConfig: { temperature: 0.2 } }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "8ad8ec5a-e4a5-4adc-b7ff-31951605cb98",
+      "name": "Montar registro assistente",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3520,
+        20
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "410446a4-17c1-4ebc-a8ca-e64447555f40",
+              "name": "resposta_final",
+              "value": "={{ (($json.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('') || '').trim() || 'Operação concluída.' }}",
+              "type": "string"
+            },
+            {
+              "id": "0aa43f10-4123-471c-902c-7390cb0a297e",
+              "name": "arquivo_historico",
+              "value": "=/obsidian/ATA/Historico/{{ $now.setZone('America/Sao_Paulo').toFormat('yyyy-MM-dd') }}.md",
+              "type": "string"
+            },
+            {
+              "id": "f544689b-3067-4306-932f-3bdd87b291e8",
+              "name": "registro",
+              "value": "={{ '\\n## ' + $now.setZone('America/Sao_Paulo').toFormat('HH:mm:ss') + ' - Assistente Notion (Gemini)\\n- **Comando:** ' + $('Validar intencao da IA').first().json.comando + '\\n- **Resposta:**\\n\\n' + ((($json.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('') || '').trim() || 'Operação concluída.') + '\\n' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "69ccd6d5-119b-4ee4-b849-29810b8590ed",
+      "name": "Converter registro assistente",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        3740,
+        20
+      ],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "registro",
+        "binaryPropertyName": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "35b21085-da28-4a0c-95ba-3a8b7747ab5d",
+      "name": "Salvar no Historico",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        3960,
+        20
+      ],
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Montar registro assistente').first().json.arquivo_historico }}",
+        "dataPropertyName": "data",
+        "options": {
+          "append": true
+        }
+      }
+    },
+    {
+      "id": "29eee458-a685-4aaa-9be3-a8811e959f9b",
+      "name": "Responder sucesso",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4180,
+        20
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, comando: $('Validar intencao da IA').first().json.comando, resposta: $('Montar registro assistente').first().json.resposta_final, intencao_interpretada: $('Validar intencao da IA').first().json.intencao_ia, resultado_notion: $('Montar sintese').first().json.resultado_notion }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "416a9e95-f1a8-4572-99eb-259e6a6dedc1",
+      "name": "Responder erro Notion",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3300,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, comando: $('Validar intencao da IA').first().json.comando, erro: $json.resposta_direta, intencao_interpretada: $('Validar intencao da IA').first().json.intencao_ia, resultado_notion: $json.resultado_notion }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalizar comando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Teste manual": {
+      "main": [
+        [
+          {
+            "node": "Entrada de teste",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entrada de teste": {
+      "main": [
+        [
+          {
+            "node": "Normalizar comando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar comando": {
+      "main": [
+        [
+          {
+            "node": "Ler preferencias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler preferencias": {
+      "main": [
+        [
+          {
+            "node": "Extrair preferencias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair preferencias": {
+      "main": [
+        [
+          {
+            "node": "Ler notion-guia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler notion-guia": {
+      "main": [
+        [
+          {
+            "node": "Extrair notion-guia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair notion-guia": {
+      "main": [
+        [
+          {
+            "node": "Montar prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar prompt": {
+      "main": [
+        [
+          {
+            "node": "Comando vazio?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comando vazio?": {
+      "main": [
+        [
+          {
+            "node": "Responder erro comando",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Interpretar com Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar com Gemini": {
+      "main": [
+        [
+          {
+            "node": "Validar intencao da IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar intencao da IA": {
+      "main": [
+        [
+          {
+            "node": "Bloqueado pela trava?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bloqueado pela trava?": {
+      "main": [
+        [
+          {
+            "node": "Responder trava seguranca",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Executar no Motor Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Executar no Motor Notion": {
+      "main": [
+        [
+          {
+            "node": "Montar sintese",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar sintese": {
+      "main": [
+        [
+          {
+            "node": "Notion retornou OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notion retornou OK?": {
+      "main": [
+        [
+          {
+            "node": "Gerar resposta Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder erro Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gerar resposta Gemini": {
+      "main": [
+        [
+          {
+            "node": "Montar registro assistente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar registro assistente": {
+      "main": [
+        [
+          {
+            "node": "Converter registro assistente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Converter registro assistente": {
+      "main": [
+        [
+          {
+            "node": "Salvar no Historico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar no Historico": {
+      "main": [
+        [
+          {
+            "node": "Responder sucesso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
