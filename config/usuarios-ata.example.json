@@ -1,0 +1,20 @@
+{
+  "_comentario": "Arquivo de exemplo. O arquivo real config/usuarios-ata.json é ignorado pelo Git e gerenciado com: python3 scripts/gerar-usuario.py <usuario>",
+  "usuarios": [
+    {
+      "usuario": "arievilo",
+      "nome": "Davidson",
+      "perfil": "admin",
+      "ativo": true,
+      "salt": "exemplo_salt_hex",
+      "senha_sha256": "hash_gerado_de_sha256(salt + ':' + senha)"
+    },
+    {
+      "usuario": "tablet-sala",
+      "nome": "Painel Casa Inteligente",
+      "perfil": "casa",
+      "ativo": false,
+      "api_token": "token_fixo_opcional_para_esp32_ou_home_assistant"
+    }
+  ]
+}
