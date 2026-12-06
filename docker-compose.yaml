@@ -12,13 +12,6 @@ services:
     volumes:
       - ollama_data:/root/.ollama
     restart: unless-stopped
-    # deploy: # configuração para usar a placa de video (desativado: servidor sem GPU NVIDIA)
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: 1
-    #           capabilities: [gpu]
 
   vault-init: # roda uma vez e sai: cria a estrutura inicial do vault (sem sobrescrever notas existentes)
     image: alpine
@@ -54,25 +47,54 @@ services:
     ports:
       - "5678:5678"
     environment:
-      - N8N_RESTRICT_FILE_ACCESS_TO=/obsidian # n8n só pode ler/escrever arquivos dentro do vault
-      - N8N_SECURE_COOKIE=false # RISCO DE SEGURANÇA CASO FOR RODAR EM NUVEM, MAS 'OK' PARA USO LOCAL
-      - WEBHOOK_URL=http://${IP_LOCAL}:5678/ # para permitir que o n8n seja acessado de outros dispositivos na mesma rede
+      - N8N_RESTRICT_FILE_ACCESS_TO=/obsidian;/auth # n8n acessa apenas o vault e o diretório somente-leitura de usuários
+      - N8N_SECURE_COOKIE=false # OK para painel administrativo na LAN
+      - WEBHOOK_URL=http://${IP_LOCAL}:5678/
       - GENERIC_TIMEZONE=America/Sao_Paulo
       - TZ=America/Sao_Paulo
-      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false # permite aos nós HTTP Request lerem chaves do .env (uso local)
-      - NOTION_API_KEY=${NOTION_API_KEY:-} # token da Internal Integration do Notion
-      - GEMINI_API_KEY=${GEMINI_API_KEY:-} # chave da API do Google AI Studio (Gemini)
-      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite} # modelo leve padrão para transcrições e linguagem natural
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false # permite aos nós Set/HTTP Request lerem chaves do .env
+      - NOTION_API_KEY=${NOTION_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      - GEMINI_TTS_MODEL=${GEMINI_TTS_MODEL:-gemini-3.8-flash-lite-tts}
+      - ATA_AUTH_SECRET=${ATA_AUTH_SECRET:-}
     volumes:
       - n8n_data:/home/node/.n8n
-      - ata_vault:/obsidian/ATA # n8n acessa apenas as notas do vault (não a home do Obsidian)
-      - ./n8n/workflows:/workflows:ro # workflows versionados no git, para importar via CLI
+      - ata_vault:/obsidian/ATA # n8n acessa apenas as notas do vault
+      - ./n8n/workflows:/workflows:ro # workflows versionados no git
+      - ./config:/auth:ro # arquivo usuarios-ata.json (somente leitura, fora do Obsidian)
     restart: unless-stopped
-    depends_on: # n8n só inicia depois que o obsidian e o vault estiverem prontos
+    depends_on:
       vault-init:
         condition: service_completed_successfully
       obsidian:
         condition: service_started
+
+  caddy: # serve o PWA (./web) e faz proxy reverso seguro apenas de /api/auth/login e /api/assistente
+    image: caddy:2-alpine
+    container_name: ata-web
+    environment:
+      - IP_LOCAL=${IP_LOCAL:-127.0.0.1}
+    ports:
+      - "8443:8443" # HTTPS na rede local (libera microfone no celular/PC via Wi-Fi)
+      - "8080:8080" # HTTP local para o Tailscale Funnel ou Cloudflare Tunnel
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv/web:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+    depends_on:
+      - n8n
+
+  cloudflared: # opcional (para quando comprar domínio próprio): docker compose --profile internet up -d
+    profiles: [ "internet" ]
+    image: cloudflare/cloudflared:latest
+    container_name: ata-tunnel
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    restart: unless-stopped
+    depends_on:
+      - caddy
 
 volumes: # volumes persistentes
   ollama_data:
@@ -83,3 +105,7 @@ volumes: # volumes persistentes
     name: ata_vault
   n8n_data:
     name: n8n_data
+  caddy_data:
+    name: ata_caddy_data
+  caddy_config:
+    name: ata_caddy_config

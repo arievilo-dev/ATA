@@ -1,5 +1,6 @@
-# arquivos de configuração
+# arquivos de configuração e credenciais
 .env
+config/usuarios-ata.json
 
 # pastas
 node_modules

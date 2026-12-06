@@ -1,0 +1,40 @@
+{
+	local_certs
+	default_sni {$IP_LOCAL}
+	auto_https disable_redirects
+}
+
+(ata_routes) {
+	encode gzip
+
+	handle /api/auth/login {
+		rewrite * /webhook/ata/auth/login
+		reverse_proxy n8n:5678
+	}
+
+	handle /api/assistente {
+		rewrite * /webhook/ata/assistente
+		reverse_proxy n8n:5678
+	}
+
+	handle /api/* {
+		header Content-Type application/json
+		respond `{"ok":false,"erro":"Rota não permitida pelo gateway do ATA."}` 404
+	}
+
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# Acesso direto na rede local (HTTPS interno para liberar microfone no navegador/celular)
+https://{$IP_LOCAL}:8443, https://localhost:8443 {
+	import ata_routes
+}
+
+# Porta HTTP interna/local usada pelo Tailscale Funnel ou Cloudflare Tunnel (que já entregam HTTPS público)
+http://:8080 {
+	import ata_routes
+}
