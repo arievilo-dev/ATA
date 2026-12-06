@@ -68,37 +68,30 @@ Na mesma rede Wi-Fi (PC ou celular), acesse com **`https://`** na porta **`8443`
 
 ---
 
-## 4. Opção A — URL HTTPS Fixa na Internet com Tailscale Funnel (Grátis)
+## 4. Acesso Oficial na Internet (`https://ata.arievilo-dev.com.br`) com Cloudflare Tunnel
 
-O **Tailscale Funnel** cria uma URL pública fixa `https://<nome-do-servidor>.<sua-tailnet>.ts.net` com certificado Let's Encrypt válido (cadeado verde sem aviso no 4G/5G e sem abrir portas no roteador), encaminhando apenas para a porta `8080` do Caddy (onde **somente** o PWA e `/api/auth/login` + `/api/assistente` existem — o painel do n8n continua inacessível na internet).
+O acesso público do ATA é feito via **Cloudflare Tunnel (`ata-tunnel`)**, com certificado HTTPS automático, sem abrir portas no roteador e expondo **apenas** o PWA e as rotas `/api/auth/login` e `/api/assistente` (n8n e Obsidian continuam acessíveis somente na rede local).
 
-### Passo a passo no servidor Linux:
-```bash
-# 1. Instalar o Tailscale (caso ainda não esteja instalado)
-curl -fsSL https://tailscale.com/install.sh | sh
-
-# 2. Autenticar o servidor na sua conta Tailscale (abre um link para login)
-sudo tailscale up
-
-# 3. Publicar a porta 8080 do Caddy em background com HTTPS fixo público
-sudo tailscale funnel --bg 8080
-```
-*(Na primeira vez que rodar o comando 3, se o Funnel ainda não estiver habilitado na sua conta, o próprio terminal exibirá um link de 1 clique do painel do Tailscale para ativar o HTTPS/Funnel).*
-
-Para consultar sua URL fixa a qualquer momento ou desligar o acesso público:
-```bash
-# Ver a URL pública exata (https://....ts.net)
-tailscale funnel status
-
-# Desativar o acesso público na internet (mantendo a rede local funcionando)
-sudo tailscale funnel --https=443 off
-```
+### Configuração no Registro.br + Cloudflare
+1. **Cloudflare (`dash.cloudflare.com`):** adicione o domínio `arievilo-dev.com.br` no plano Free e copie os 2 Nameservers fornecidos.
+2. **Registro.br:** em **DNS → Alterar Servidores DNS**, substitua pelos 2 Nameservers da Cloudflare e salve.
+3. **Cloudflare Zero Trust (`Networks → Tunnels`):** crie o túnel `ata-servidor` (`Cloudflared` → `Docker`), copie o token (`eyJ...`) para o `.env` e adicione a rota pública:
+   - **Subdomain:** `ata` | **Domain:** `arievilo-dev.com.br`
+   - **Service URL:** `http://caddy:8080`
+4. **No `.env` do servidor:**
+   ```env
+   COMPOSE_PROFILES=internet
+   CLOUDFLARE_TUNNEL_TOKEN=eyJ_seu_token_aqui
+   ```
+   E suba com `docker compose up -d`.
 
 ---
 
-## 5. Futuro — Quando seu Domínio Próprio Estiver Pronto (Cloudflare Tunnel)
+## 5. Alternativa Gratuita sem Domínio Próprio (Tailscale Funnel)
 
-Assim que seu domínio estiver registrado na Cloudflare:
-1. Crie um túnel em *Cloudflare Zero Trust → Networks → Tunnels* apontando `ata.seudominio.com` para `http://caddy:8080`.
-2. Cole o token em `CLOUDFLARE_TUNNEL_TOKEN=` no `.env`.
-3. Rode `docker compose --profile internet up -d` (e desligue o Tailscale Funnel com `sudo tailscale funnel --https=443 off`).
+Caso precise subir em outro servidor sem domínio próprio:
+```bash
+sudo tailscale up
+sudo tailscale funnel --bg 8080
+tailscale funnel status
+```

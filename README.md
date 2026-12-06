@@ -1,8 +1,8 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.4.1-blue)
+![Versão](https://img.shields.io/badge/versão-0.5.0-blue)
 
-> **Versão atual:** `0.4.1` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.5.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
@@ -47,9 +47,9 @@ docker compose start   # continua
 
 ## Acessos
 
-| Serviço | No servidor | Na rede local (`IP_LOCAL` do `.env`) | Na internet (Opção A — Tailscale Funnel) |
+| Serviço | No servidor | Na rede local (`IP_LOCAL` do `.env`) | Na internet (Domínio Oficial — Cloudflare Tunnel) |
 | :--- | :--- | :--- | :--- |
-| **App ATA (PWA)** | http://localhost:8080 | **https**://IP_LOCAL:8443 | **https**://`<servidor>.<tailnet>.ts.net` |
+| **App ATA (PWA)** | http://localhost:8080 | **https**://IP_LOCAL:8443 | **https://ata.arievilo-dev.com.br** |
 | **n8n (Admin)** | http://localhost:5678 | http://IP_LOCAL:5678 | *Não exposto (somente LAN)* |
 | **Obsidian** | http://localhost:3000 | **https**://IP_LOCAL:3001 | *Não exposto (somente LAN)* |
 
@@ -100,6 +100,7 @@ Documentação complementar:
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.5.0`** | Publicação oficial em `https://ata.arievilo-dev.com.br` via Cloudflare Tunnel + cabeçalhos de segurança no Caddy, consulta inteligente de "Hoje" (tarefas da rotina semanal + eventos datados + pendentes) e correção do prefixo falado no TTS. |
 | **`0.4.1`** | Refinamento visual do PWA: botão de limpar conversa da tela, remoção de emojis, tema em tons de grafite, logo central ampliada e selos das integrações ativas (Obsidian e Notion). |
 | **`0.4.0`** | Interface Web/PWA instalável (`web/`), gateway HTTPS Caddy, login multiusuário/IoT via `usuarios-ata.json`, entrada por voz com transcrição multimodal Gemini, respostas faladas (TTS nativo e Gemini TTS) e preparação para Tailscale Funnel / Cloudflare Tunnel. |
 | **`0.3.0`** | Integração completa com Notion (mapeamento, CRUD em páginas/databases, eventos fora da rotina e blocklist de segurança) e migração da IA para Google AI (`Gemini 3.5 Flash-Lite`). |
