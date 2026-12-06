@@ -1,8 +1,8 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.5.1-blue)
+![Versão](https://img.shields.io/badge/versão-0.6.0-blue)
 
-> **Versão atual:** `0.5.1` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.6.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
@@ -64,6 +64,7 @@ Guia completo de usuários, instalação no celular e Tailscale Funnel / domíni
   ```
   ATA/
   ├── preferencias.md              # preferências do usuário (contexto para a IA)
+  ├── Pessoas/                     # memória relacional (1 nota .md por pessoa com YAML + wikilinks)
   ├── Integracoes/
   │   ├── notion-guia.md           # objetivos e regras de cada área do Notion (manual)
   │   └── notion-mapa.md           # IDs, colunas e seções sincronizados pelo n8n (automático)
@@ -79,6 +80,7 @@ docker exec n8n n8n import:workflow --input=/workflows/ata-ler-obsidian.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-notion.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-notion-assistente.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-auth.json
+docker exec n8n n8n import:workflow --input=/workflows/ata-pessoas.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-assistente.json
 ```
 Depois, abra cada workflow em `http://IP_LOCAL:5678` e clique em **Publish**.
@@ -86,13 +88,15 @@ Depois, abra cada workflow em `http://IP_LOCAL:5678` e clique em **Publish**.
 | Fluxo | Endpoint | Função |
 | :--- | :--- | :--- |
 | `ATA - Autenticacao Web` | `POST /webhook/ata/auth/login` | Valida `usuarios-ata.json` e emite token assinado (30 dias) para o PWA. |
-| `ATA - Assistente Unificado (Web e Voz)` | `POST /webhook/ata/assistente` | Valida token, transcreve áudio multimodal, orquestra Notion/Obsidian/Conversa, gera TTS opcional e grava histórico. |
+| `ATA - Assistente Unificado (Web e Voz)` | `POST /webhook/ata/assistente` | Valida token, transcreve áudio multimodal, orquestra Notion/Pessoas/Obsidian/Conversa, gera TTS opcional e grava histórico. |
+| `ATA - Memoria de Pessoas (Obsidian)` | `POST /webhook/ata/pessoas` | Cria, atualiza (com vínculo bidirecional `[[...]]`) e consulta pessoas em `ATA/Pessoas/*.md`. |
 | `ATA - Notion CRUD e Mapeamento` | `POST /webhook/ata/notion` | Motor direto de CRUD e mapeamento do Notion com blocklist de segurança. |
 | `ATA - Notion Assistente (IA)` | `POST /webhook/ata/notion/comando` | Webhook local direto de comandos em texto para o Notion. |
 | `ATA - Ler nota do Obsidian` | `POST /webhook/ata` | Consulta notas específicas do vault com Gemini. |
 
 Documentação complementar:
 - [docs/frontend/setup-pwa-e-internet.md](docs/frontend/setup-pwa-e-internet.md)
+- [docs/n8n/pessoas-setup.md](docs/n8n/pessoas-setup.md)
 - [docs/n8n/notion-setup.md](docs/n8n/notion-setup.md)
 - [docs/n8n/deploy-test-beta.md](docs/n8n/deploy-test-beta.md)
 
@@ -100,6 +104,7 @@ Documentação complementar:
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.6.0`** | Memória relacional de Pessoas no Obsidian (`ATA/Pessoas/` com YAML Frontmatter e wikilinks bidirecionais), memória curta da conversa ativa no PWA (com reset no botão Limpar) e respostas proativas quando faltam dados. |
 | **`0.5.1`** | Aceleração da reprodução da Voz IA (`1.25x`) mantendo o timbre natural e atualização das regras em `.agents/` (plano sempre em artefato e classificação SemVer obrigatória). |
 | **`0.5.0`** | Publicação oficial em `https://ata.arievilo-dev.com.br` via Cloudflare Tunnel + cabeçalhos de segurança no Caddy, consulta inteligente de "Hoje" (tarefas da rotina semanal + eventos datados + pendentes) e correção do prefixo falado no TTS. |
 | **`0.4.1`** | Refinamento visual do PWA: botão de limpar conversa da tela, remoção de emojis, tema em tons de grafite, logo central ampliada e selos das integrações ativas (Obsidian e Notion). |
