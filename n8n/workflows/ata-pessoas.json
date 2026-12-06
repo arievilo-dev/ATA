@@ -1,0 +1,565 @@
+{
+  "id": "ATAPessoasObs001",
+  "name": "ATA - Memoria de Pessoas (Obsidian)",
+  "active": false,
+  "nodes": [
+    {
+      "id": "61b09bef-0e76-41b3-b989-fe0db7da2cfb",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "be73fc1a-45d0-446c-a014-92818882fc46",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ata/pessoas",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "83680045-49db-465a-9e69-a34bfcc39db6",
+      "name": "Teste manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "4fd5b1fe-ddcb-4c08-acc6-932480279e37",
+      "name": "Entrada de teste",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        220
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d13ecf55-4131-402b-8467-41c613670a04",
+              "name": "acao",
+              "value": "listar",
+              "type": "string"
+            },
+            {
+              "id": "1517de26-2d90-4ac9-8391-1355bf6c7721",
+              "name": "origem",
+              "value": "manual",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "257b6145-639f-46de-825c-e08b3794d957",
+      "name": "Extrair requisicao",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5474d7af-67e4-43b6-ba3a-358172c6ee32",
+              "name": "payload_raw",
+              "value": "={{ JSON.stringify($json.body ?? $json) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c754ee0c-4bb7-4e87-acf0-4b1087148912",
+      "name": "Ler notas Pessoas",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/obsidian/ATA/Pessoas/*.md",
+        "options": {}
+      }
+    },
+    {
+      "id": "dc166271-dc74-438d-ad4e-1cb81eddfc02",
+      "name": "Existem notas?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "44784175-a760-4253-a0ff-6449b4930353",
+              "leftValue": "={{ !!($input.item.binary && $input.item.binary.data) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "13a515bc-aa91-41fe-a558-cb726b4149b4",
+      "name": "Extrair texto notas",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -80
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "5e826398-2351-4cb9-b911-06b397359fb2",
+      "name": "Processar Pessoas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        0
+      ],
+      "parameters": {
+        "jsCode": "\nconst reqRaw = $('Extrair requisicao').first().json.payload_raw || '{}';\nlet payload = {};\ntry {\n  payload = JSON.parse(reqRaw);\n} catch (e) {\n  return [{ json: { erro: true, status_code: 400, mensagem: 'JSON inválido em /webhook/ata/pessoas.' } }];\n}\n\nfunction norm(s) {\n  return String(s || '')\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .toLowerCase()\n    .trim();\n}\n\nfunction safeFileName(name) {\n  return String(name || '')\n    .replace(/[\\/\\\\:*?\"<>|]/g, ' ')\n    .replace(/\\.\\./g, '')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nfunction unquoteYaml(v) {\n  const s = String(v || '').trim();\n  if ((s.startsWith('\"') && s.endsWith('\"')) || (s.startsWith(\"'\") && s.endsWith(\"'\"))) {\n    return s.slice(1, -1);\n  }\n  return s;\n}\n\nfunction parsePersonMarkdown(rawText) {\n  const txt = String(rawText || '');\n  const fmMatch = txt.match(/^---\\r?\\n([\\s\\S]*?)\\r?\\n---\\r?\\n?([\\s\\S]*)$/);\n  if (!fmMatch) return null;\n\n  const yamlBlock = fmMatch[1];\n  const bodyBlock = fmMatch[2] || '';\n  const meta = {\n    tipo: '',\n    eu_mesmo: false,\n    arquivado: false,\n    nome: '',\n    apelidos: [],\n    relacao: '',\n    categoria: '',\n    conjuge: '',\n    aniversario: '',\n    telefone: '',\n    tags: [],\n  };\n\n  let currentListKey = null;\n  for (const rawLine of yamlBlock.split(/\\r?\\n/)) {\n    const listItemMatch = rawLine.match(/^\\s*-\\s+(.*)$/);\n    if (listItemMatch && currentListKey && Array.isArray(meta[currentListKey])) {\n      const val = unquoteYaml(listItemMatch[1]);\n      if (val) meta[currentListKey].push(val);\n      continue;\n    }\n    currentListKey = null;\n    const kvMatch = rawLine.match(/^([a-zA-Z0-9_]+):\\s*(.*)$/);\n    if (!kvMatch) continue;\n    const key = kvMatch[1];\n    const rawVal = kvMatch[2].trim();\n\n    if (key === 'apelidos' || key === 'tags') {\n      if (!rawVal) {\n        currentListKey = key;\n      } else if (rawVal.startsWith('[') && rawVal.endsWith(']')) {\n        meta[key] = rawVal\n          .slice(1, -1)\n          .split(',')\n          .map(x => unquoteYaml(x))\n          .filter(Boolean);\n      } else {\n        meta[key] = [unquoteYaml(rawVal)].filter(Boolean);\n      }\n    } else if (key === 'eu_mesmo' || key === 'arquivado') {\n      meta[key] = rawVal === 'true';\n    } else if (key in meta) {\n      meta[key] = unquoteYaml(rawVal);\n    }\n  }\n\n  if (norm(meta.tipo) !== 'pessoa' || !meta.nome) return null;\n\n  // Extrair seções ## Vínculos e ## Notas e Preferências preservando conteúdo manual\n  const vinculos = [];\n  const notas = [];\n  let section = '';\n  for (const line of bodyBlock.split(/\\r?\\n/)) {\n    if (/^##\\s+V[íi]nculos/i.test(line)) {\n      section = 'vinculos';\n      continue;\n    }\n    if (/^##\\s+Notas/i.test(line)) {\n      section = 'notas';\n      continue;\n    }\n    if (/^##\\s+/.test(line)) {\n      section = 'other';\n      continue;\n    }\n    const trimmed = line.trim();\n    if (!trimmed) continue;\n    if (section === 'vinculos' && trimmed.startsWith('-')) vinculos.push(trimmed);\n    else if (section === 'notas' && trimmed.startsWith('-')) notas.push(trimmed);\n  }\n\n  return { ...meta, vinculos, notas };\n}\n\nfunction yamlStr(s) {\n  const v = String(s ?? '').replace(/\"/g, '\\\\\"');\n  return `\"${v}\"`;\n}\n\nfunction serializePersonMarkdown(p) {\n  const apelidos = Array.from(new Set((p.apelidos || []).map(x => String(x).trim()).filter(Boolean)));\n  const tags = Array.from(new Set(['pessoa', ...(p.tags || []), p.categoria || ''].map(x => norm(x)).filter(Boolean)));\n  const vinculos = Array.from(new Set((p.vinculos || []).map(x => String(x).trim()).filter(Boolean)));\n  const notas = Array.from(new Set((p.notas || []).map(x => String(x).trim()).filter(Boolean)));\n\n  let out = '---\\n';\n  out += 'tipo: pessoa\\n';\n  if (p.eu_mesmo) out += 'eu_mesmo: true\\n';\n  if (p.arquivado) out += 'arquivado: true\\n';\n  out += `nome: ${yamlStr(p.nome)}\\n`;\n  if (apelidos.length) {\n    out += 'apelidos:\\n';\n    for (const a of apelidos) out += `  - ${yamlStr(a)}\\n`;\n  } else {\n    out += 'apelidos: []\\n';\n  }\n  out += `relacao: ${yamlStr(p.relacao || '')}\\n`;\n  out += `categoria: ${yamlStr(p.categoria || '')}\\n`;\n  out += `conjuge: ${yamlStr(p.conjuge || '')}\\n`;\n  out += `aniversario: ${yamlStr(p.aniversario || '')}\\n`;\n  out += `telefone: ${yamlStr(p.telefone || '')}\\n`;\n  out += 'tags:\\n';\n  for (const t of tags) out += `  - ${t}\\n`;\n  out += '---\\n\\n';\n  out += `# ${p.nome}\\n\\n`;\n\n  if (p.eu_mesmo) {\n    out += `- **Papel:** Usuário titular do ATA.\\n`;\n  } else if (p.relacao) {\n    out += `- **Relação principal:** ${p.relacao}${p.categoria ? ` (${p.categoria})` : ''}\\n`;\n  }\n  if (p.conjuge) out += `- **Cônjuge:** ${p.conjuge}\\n`;\n  if (p.aniversario) out += `- **Aniversário:** ${p.aniversario}\\n`;\n  if (p.telefone) out += `- **Telefone:** ${p.telefone}\\n`;\n\n  out += '\\n## Vínculos\\n';\n  for (const v of vinculos) out += `${v.startsWith('-') ? v : '- ' + v}\\n`;\n\n  out += '\\n## Notas e Preferências\\n';\n  if (notas.length) {\n    for (const n of notas) out += `${n.startsWith('-') ? n : '- ' + n}\\n`;\n  } else {\n    out += '- Registrado via ATA.\\n';\n  }\n\n  return out;\n}\n\nfunction inferirCategoria(relacao, categoriaInformada) {\n  if (categoriaInformada) return norm(categoriaInformada);\n  const r = norm(relacao);\n  if (/(esposa|marido|conjuge|noiva|noivo|namorad|pai|mae|filh|irma|sogr|cunhad|ti[oa]|prim[oa]|avo|net[oa]|familia)/.test(r)) return 'familia';\n  if (/(amig)/.test(r)) return 'amigos';\n  if (/(colega|chefe|gestor|cliente|socio|trabalh|dev)/.test(r)) return 'trabalho';\n  if (/(pastor|lider|igreja|ministerio|louvor|seminario)/.test(r)) return 'igreja';\n  return 'convivio';\n}\n\nfunction relacaoEhConjuge(relacao) {\n  return /^(esposa|marido|conjuge|noiva|noivo|companheir[oa])$/.test(norm(relacao));\n}\n\nfunction relacaoInversa(relacao) {\n  const r = norm(relacao);\n  if (['esposa', 'marido', 'conjuge', 'noiva', 'noivo'].includes(r)) return 'Cônjuge';\n  if (r === 'pai' || r === 'mae') return 'Filho(a)';\n  if (r === 'filho' || r === 'filha') return 'Pai/Mãe';\n  if (r === 'sogro' || r === 'sogra') return 'Genro/Nora';\n  if (r === 'irmao' || r === 'irma') return 'Irmão(ã)';\n  if (r.startsWith('amig')) return 'Amigo(a)';\n  if (r.includes('colega')) return 'Colega';\n  return `Vínculo (${relacao})`;\n}\n\n// Carregar todas as pessoas existentes no vault\nconst inputItems = $input.all();\nconst pessoasMap = new Map();\nfor (const item of inputItems) {\n  const text = item.json?.data;\n  if (typeof text !== 'string' || !text.trim()) continue;\n  const p = parsePersonMarkdown(text);\n  if (p) pessoasMap.set(norm(p.nome), p);\n}\n\n// Garantir titular padrão em memória caso ainda não exista no volume\nlet titular = Array.from(pessoasMap.values()).find(p => p.eu_mesmo);\nif (!titular) {\n  titular = {\n    tipo: 'pessoa',\n    eu_mesmo: true,\n    arquivado: false,\n    nome: 'Davidson Costa de Oliveira',\n    apelidos: ['Davidson', 'Davin', 'arievilo'],\n    relacao: 'titular',\n    categoria: 'titular',\n    conjuge: '',\n    aniversario: '',\n    telefone: '',\n    tags: ['pessoa', 'titular'],\n    vinculos: [],\n    notas: ['- Nota raiz para conexões relacionais do ATA no Obsidian.'],\n  };\n  pessoasMap.set(norm(titular.nome), titular);\n}\n\nfunction findPerson(termoRaw, relacaoRaw) {\n  const t = norm(termoRaw).replace(/^(meu|minha|o|a)\\s+/, '').trim();\n  const rel = norm(relacaoRaw).replace(/^(meu|minha|o|a)\\s+/, '').trim();\n  const ativas = Array.from(pessoasMap.values()).filter(p => !p.arquivado);\n\n  if (t) {\n    // 1. Nome exato\n    let found = ativas.find(p => norm(p.nome) === t);\n    if (found) return found;\n    // 2. Apelido exato\n    found = ativas.find(p => (p.apelidos || []).some(a => norm(a) === t));\n    if (found) return found;\n    // 3. Termo é relação única (ex.: \"esposa\", \"conjuge\")\n    if (['esposa', 'marido', 'conjuge', 'noiva', 'noivo'].includes(t) && titular.conjuge) {\n      const conjName = titular.conjuge.replace(/^\\[\\[|\\]\\]$/g, '');\n      found = ativas.find(p => norm(p.nome) === norm(conjName));\n      if (found) return found;\n    }\n    found = ativas.find(p => !p.eu_mesmo && norm(p.relacao) === t);\n    if (found) return found;\n    // 4. Substring no nome completo\n    found = ativas.find(p => !p.eu_mesmo && norm(p.nome).includes(t));\n    if (found) return found;\n  }\n\n  if (rel) {\n    if (['esposa', 'marido', 'conjuge', 'noiva', 'noivo'].includes(rel) && titular.conjuge) {\n      const conjName = titular.conjuge.replace(/^\\[\\[|\\]\\]$/g, '');\n      const found = ativas.find(p => norm(p.nome) === norm(conjName));\n      if (found) return found;\n    }\n    const found = ativas.find(p => !p.eu_mesmo && norm(p.relacao) === rel);\n    if (found) return found;\n  }\n\n  return null;\n}\n\nconst acaoRaw = norm(payload.acao || 'consultar');\nconst acaoMap = {\n  registrar: 'registrar', criar: 'registrar', adicionar: 'registrar', salvar: 'registrar',\n  atualizar: 'registrar', editar: 'registrar',\n  consultar: 'consultar', ler: 'consultar', buscar: 'consultar', quem: 'consultar',\n  listar: 'listar', todas: 'listar', todos: 'listar',\n  apagar: 'apagar', remover: 'apagar', excluir: 'apagar', arquivar: 'apagar',\n};\nconst acao = acaoMap[acaoRaw] || 'consultar';\nconst origem = payload.origem || 'webhook';\n\n// 1. LISTAR\nif (acao === 'listar') {\n  const lista = Array.from(pessoasMap.values())\n    .filter(p => !p.arquivado)\n    .map(p => ({\n      nome: p.nome,\n      eu_mesmo: Boolean(p.eu_mesmo),\n      relacao: p.relacao,\n      categoria: p.categoria,\n      apelidos: p.apelidos,\n      conjuge: p.conjuge,\n      aniversario: p.aniversario,\n      vinculos: p.vinculos,\n    }));\n\n  return [{\n    json: {\n      erro: false,\n      acao: 'listar',\n      origem,\n      arquivos_para_salvar: [],\n      log_resumo: `Listagem de pessoas (${lista.length} encontradas)`,\n      resposta_json: {\n        ok: true,\n        acao: 'listar',\n        total: lista.length,\n        pessoas: lista,\n      }\n    }\n  }];\n}\n\n// 2. CONSULTAR\nif (acao === 'consultar') {\n  const termo = String(payload.busca || payload.nome || payload.pessoa_nome || '').trim();\n  const rel = String(payload.relacao || '').trim();\n  const cat = norm(payload.categoria || '');\n\n  const ativas = Array.from(pessoasMap.values()).filter(p => !p.arquivado);\n\n  // Se pediu por categoria ou relação plural (ex.: familia, amigos)\n  const person = findPerson(termo, rel);\n  if (person) {\n    return [{\n      json: {\n        erro: false,\n        acao: 'consultar',\n        origem,\n        arquivos_para_salvar: [],\n        log_resumo: `Consulta à pessoa [[${person.nome}]]`,\n        resposta_json: {\n          ok: true,\n          acao: 'consultar',\n          encontrado: true,\n          pessoa: person,\n        }\n      }\n    }];\n  }\n\n  // Busca ampla por categoria ou relação\n  const filtroTermo = norm(termo || rel || cat).replace(/^(meus|minhas|os|as)\\s+/, '');\n  const filtradas = ativas.filter(p => {\n    if (p.eu_mesmo && filtroTermo) return false;\n    if (!filtroTermo) return true;\n    return norm(p.categoria).includes(filtroTermo)\n      || norm(p.relacao).includes(filtroTermo)\n      || norm(p.nome).includes(filtroTermo)\n      || (p.apelidos || []).some(a => norm(a).includes(filtroTermo));\n  });\n\n  return [{\n    json: {\n      erro: false,\n      acao: 'consultar',\n      origem,\n      arquivos_para_salvar: [],\n      log_resumo: `Busca em Pessoas por \"${termo || rel || cat || 'todas'}\" (${filtradas.length} encontrada(s))`,\n      resposta_json: {\n        ok: true,\n        acao: 'consultar',\n        encontrado: filtradas.length > 0,\n        total: filtradas.length,\n        pessoas: filtradas,\n      }\n    }\n  }];\n}\n\n// 3. APAGAR (Arquivar com segurança)\nif (acao === 'apagar') {\n  const alvo = findPerson(payload.busca || payload.nome || payload.pessoa_nome || '', payload.relacao || '');\n  if (!alvo) {\n    return [{ json: { erro: true, status_code: 404, mensagem: 'Pessoa não encontrada em ATA/Pessoas/. Informe o nome completo, apelido já cadastrado ou relação (ex.: minha esposa).' } }];\n  }\n  if (alvo.eu_mesmo) {\n    return [{ json: { erro: true, status_code: 400, mensagem: 'A nota raiz do titular do ATA não pode ser arquivada.' } }];\n  }\n  alvo.arquivado = true;\n  const caminho = `/obsidian/ATA/Pessoas/${safeFileName(alvo.nome)}.md`;\n  return [{\n    json: {\n      erro: false,\n      acao: 'apagar',\n      origem,\n      arquivos_para_salvar: [{ caminho, conteudo: serializePersonMarkdown(alvo) }],\n      log_resumo: `Pessoa arquivada em ATA/Pessoas: [[${alvo.nome}]]`,\n      resposta_json: {\n        ok: true,\n        acao: 'apagar',\n        nome: alvo.nome,\n        arquivo: caminho.replace('/obsidian/', ''),\n      }\n    }\n  }];\n}\n\n// 4. REGISTRAR / ATUALIZAR (com vínculo bidirecional automático)\nconst nomeInformado = safeFileName(payload.nome || payload.pessoa_nome || '');\nconst existente = findPerson(nomeInformado || payload.busca || '', !nomeInformado ? (payload.relacao || '') : '');\n\nif (!existente && !nomeInformado) {\n  return [{ json: { erro: true, status_code: 400, mensagem: 'Faltou identificar a pessoa: informe o nome ou a relação (ex.: minha esposa, Maria Eduarda) para registrar ou atualizar estes dados.' } }];\n}\n\nconst nomeFinal = nomeInformado && (!existente || norm(nomeInformado).length > norm(existente.nome).length)\n  ? nomeInformado\n  : existente.nome;\n\nconst relacaoFinal = String(payload.relacao || existente?.relacao || '').trim().toLowerCase();\nconst categoriaFinal = inferirCategoria(relacaoFinal, payload.categoria || existente?.categoria || '');\n\n// Apelidos: preserva os anteriores + novos + primeiro nome automático\nconst primeiroNome = nomeFinal.split(/\\s+/)[0] || '';\nconst apelidosEntrada = Array.isArray(payload.apelidos)\n  ? payload.apelidos\n  : (payload.apelidos ? String(payload.apelidos).split(',').map(s => s.trim()) : []);\nconst apelidosFinais = Array.from(new Set([\n  ...(existente?.apelidos || []),\n  ...(primeiroNome && norm(primeiroNome) !== norm(nomeFinal) ? [primeiroNome] : []),\n  ...apelidosEntrada,\n].filter(Boolean)));\n\nconst notasFinais = [...(existente?.notas || [])];\nconst obsNova = String(payload.observacao || payload.nota || '').trim();\nif (obsNova) {\n  // Remover texto placeholder inicial se houver nota real nova\n  const idxPlaceholder = notasFinais.findIndex(n => /Registrad[oa] via ATA/i.test(n));\n  if (idxPlaceholder >= 0 && notasFinais.length === 1) notasFinais.splice(idxPlaceholder, 1);\n  notasFinais.push(`- ${obsNova}`);\n}\n\nconst pessoaObj = {\n  tipo: 'pessoa',\n  eu_mesmo: Boolean(existente?.eu_mesmo),\n  arquivado: false,\n  nome: nomeFinal,\n  apelidos: apelidosFinais,\n  relacao: relacaoFinal,\n  categoria: categoriaFinal,\n  conjuge: existente?.conjuge || '',\n  aniversario: String(payload.aniversario || existente?.aniversario || '').trim(),\n  telefone: String(payload.telefone || existente?.telefone || '').trim(),\n  tags: existente?.tags || [],\n  vinculos: [...(existente?.vinculos || [])],\n  notas: notasFinais,\n};\n\n// Determinar pessoa-alvo do vínculo (padrão: titular Davidson Costa de Oliveira)\nconst vinculadoARaw = String(payload.vinculado_a || '').trim();\nconst alvoVinculo = (vinculadoARaw ? findPerson(vinculadoARaw, '') : null) || titular;\n\nconst arquivosParaSalvar = [];\n\nif (alvoVinculo && norm(alvoVinculo.nome) !== norm(pessoaObj.nome)) {\n  const linkAlvo = `[[${alvoVinculo.nome}]]`;\n  const linkPessoa = `[[${pessoaObj.nome}]]`;\n\n  if (relacaoEhConjuge(relacaoFinal)) {\n    pessoaObj.conjuge = linkAlvo;\n    alvoVinculo.conjuge = linkPessoa;\n    pessoaObj.vinculos = pessoaObj.vinculos.filter(v => !v.includes(linkAlvo));\n    pessoaObj.vinculos.push(`- **Cônjuge (${relacaoFinal || 'cônjuge'}):** ${linkAlvo}`);\n    alvoVinculo.vinculos = (alvoVinculo.vinculos || []).filter(v => !v.includes(linkPessoa));\n    alvoVinculo.vinculos.push(`- **Cônjuge:** ${linkPessoa}`);\n  } else if (relacaoFinal) {\n    const inv = relacaoInversa(relacaoFinal);\n    pessoaObj.vinculos = pessoaObj.vinculos.filter(v => !v.includes(linkAlvo));\n    pessoaObj.vinculos.push(`- **${relacaoFinal}** de ${linkAlvo}`);\n    alvoVinculo.vinculos = (alvoVinculo.vinculos || []).filter(v => !v.includes(linkPessoa));\n    alvoVinculo.vinculos.push(`- **${inv}:** ${linkPessoa}`);\n  }\n\n  arquivosParaSalvar.push({\n    caminho: `/obsidian/ATA/Pessoas/${safeFileName(alvoVinculo.nome)}.md`,\n    conteudo: serializePersonMarkdown(alvoVinculo),\n  });\n}\n\narquivosParaSalvar.unshift({\n  caminho: `/obsidian/ATA/Pessoas/${safeFileName(pessoaObj.nome)}.md`,\n  conteudo: serializePersonMarkdown(pessoaObj),\n});\n\nreturn [{\n  json: {\n    erro: false,\n    acao: existente ? 'atualizar' : 'registrar',\n    origem,\n    arquivos_para_salvar: arquivosParaSalvar,\n    log_resumo: `${existente ? 'Atualização' : 'Cadastro'} de pessoa [[${pessoaObj.nome}]]${relacaoFinal ? ' (' + relacaoFinal + ')' : ''}${alvoVinculo ? ' vinculada a [[' + alvoVinculo.nome + ']]' : ''}`,\n    resposta_json: {\n      ok: true,\n      acao: existente ? 'atualizar' : 'registrar',\n      pessoa: {\n        nome: pessoaObj.nome,\n        relacao: pessoaObj.relacao,\n        categoria: pessoaObj.categoria,\n        apelidos: pessoaObj.apelidos,\n        conjuge: pessoaObj.conjuge,\n        aniversario: pessoaObj.aniversario,\n        telefone: pessoaObj.telefone,\n        vinculado_a: alvoVinculo ? alvoVinculo.nome : null,\n      },\n      arquivos_atualizados: arquivosParaSalvar.map(a => a.caminho.replace('/obsidian/', '')),\n    }\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "7f2026d5-7459-4b0c-b4f1-5f19af1a52b3",
+      "name": "Erro na operacao?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1560,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "13c8ac82-bde5-403e-9273-6ee6ed478044",
+              "leftValue": "={{ Boolean($json.erro) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "bc53f16a-a1ee-4695-95fc-f18809495689",
+      "name": "Responder erro",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1780,
+        -160
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, erro: $json.mensagem }) }}",
+        "options": {
+          "responseCode": "={{ Number($json.status_code || 400) }}"
+        }
+      }
+    },
+    {
+      "id": "c785a0ae-3110-4031-b584-b4f45d0cc67d",
+      "name": "Precisa gravar notas?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1780,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b7a83c9f-de25-454d-8db4-3370b1f15eae",
+              "leftValue": "={{ Array.isArray($json.arquivos_para_salvar) && $json.arquivos_para_salvar.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0f9f4020-b387-4fb6-b871-8e61a7a3775e",
+      "name": "Expandir arquivos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        -20
+      ],
+      "parameters": {
+        "jsCode": "\nconst lista = $input.first().json.arquivos_para_salvar || [];\nreturn lista.map(item => ({ json: item }));\n"
+      }
+    },
+    {
+      "id": "51a56d22-bb90-4d1f-b8d3-76b4eca31bdd",
+      "name": "Converter nota MD",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2220,
+        -20
+      ],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "conteudo",
+        "binaryPropertyName": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "2f3675c1-e589-4d36-a038-25f2dd25ce8c",
+      "name": "Salvar nota Pessoa",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2440,
+        -20
+      ],
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Processar Pessoas').first().json.arquivos_para_salvar[$itemIndex].caminho }}",
+        "dataPropertyName": "data",
+        "options": {
+          "append": false
+        }
+      }
+    },
+    {
+      "id": "f1f47615-650e-4fce-8c40-df0d4f26fd2a",
+      "name": "Consolidar log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2680,
+        80
+      ],
+      "parameters": {
+        "jsCode": "\nconst proc = $('Processar Pessoas').first().json;\nconst agoraSp = $now.setZone('America/Sao_Paulo');\nconst dataHoje = agoraSp.toFormat('yyyy-MM-dd');\nconst hora = agoraSp.toFormat('HH:mm:ss');\n\nconst registro = `\\n## ${hora} - Memória de Pessoas (${proc.acao})\\n- **Origem:** ${proc.origem}\\n- **Detalhe:** ${proc.log_resumo}\\n`;\n\nreturn [{\n  json: {\n    arquivo_historico: `/obsidian/ATA/Historico/${dataHoje}.md`,\n    registro_historico: registro,\n    resposta_json: {\n      ...proc.resposta_json,\n      historico: `ATA/Historico/${dataHoje}.md`,\n    }\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "547e6b86-0b7e-4bce-8e3c-e7b4a8740e00",
+      "name": "Converter historico",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2900,
+        80
+      ],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "registro_historico",
+        "binaryPropertyName": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "fd8713b0-b0f6-46a7-abc6-6672f8d43f63",
+      "name": "Salvar no Historico",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        3120,
+        80
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Consolidar log').first().json.arquivo_historico }}",
+        "dataPropertyName": "data",
+        "options": {
+          "append": true
+        }
+      }
+    },
+    {
+      "id": "fbf5143f-7ab0-42e4-bf74-0352d75cf576",
+      "name": "Responder sucesso",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3340,
+        80
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Consolidar log').first().json.resposta_json) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extrair requisicao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Teste manual": {
+      "main": [
+        [
+          {
+            "node": "Entrada de teste",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entrada de teste": {
+      "main": [
+        [
+          {
+            "node": "Extrair requisicao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair requisicao": {
+      "main": [
+        [
+          {
+            "node": "Ler notas Pessoas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler notas Pessoas": {
+      "main": [
+        [
+          {
+            "node": "Existem notas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Existem notas?": {
+      "main": [
+        [
+          {
+            "node": "Extrair texto notas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Processar Pessoas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair texto notas": {
+      "main": [
+        [
+          {
+            "node": "Processar Pessoas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processar Pessoas": {
+      "main": [
+        [
+          {
+            "node": "Erro na operacao?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Erro na operacao?": {
+      "main": [
+        [
+          {
+            "node": "Responder erro",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Precisa gravar notas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Precisa gravar notas?": {
+      "main": [
+        [
+          {
+            "node": "Expandir arquivos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Consolidar log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expandir arquivos": {
+      "main": [
+        [
+          {
+            "node": "Converter nota MD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Converter nota MD": {
+      "main": [
+        [
+          {
+            "node": "Salvar nota Pessoa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar nota Pessoa": {
+      "main": [
+        [
+          {
+            "node": "Consolidar log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consolidar log": {
+      "main": [
+        [
+          {
+            "node": "Converter historico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Converter historico": {
+      "main": [
+        [
+          {
+            "node": "Salvar no Historico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar no Historico": {
+      "main": [
+        [
+          {
+            "node": "Responder sucesso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

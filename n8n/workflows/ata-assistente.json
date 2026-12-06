@@ -4,7 +4,7 @@
   "active": false,
   "nodes": [
     {
-      "id": "f2f894a2-d74d-415c-849a-4caa2900dd17",
+      "id": "aae3f13e-360c-460a-9858-2ce1a56d1523",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -12,7 +12,7 @@
         0,
         0
       ],
-      "webhookId": "63e349b7-0622-4473-8466-1fcdc5fd1b3e",
+      "webhookId": "6f1db2d2-fd79-466d-9fc6-10a726003a8f",
       "parameters": {
         "httpMethod": "POST",
         "path": "ata/assistente",
@@ -21,7 +21,7 @@
       }
     },
     {
-      "id": "adfdb1f3-2948-465c-a50d-d40fed0824e6",
+      "id": "69ec6803-8421-4298-a473-8e2614ca0555",
       "name": "Extrair requisicao",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
@@ -33,37 +33,37 @@
         "assignments": {
           "assignments": [
             {
-              "id": "4364cadd-4626-4336-a497-05856c0af742",
+              "id": "3aac6c85-e978-4e25-8240-3051d254600b",
               "name": "auth_header",
               "value": "={{ String($json.headers?.authorization ?? $json.headers?.Authorization ?? '') }}",
               "type": "string"
             },
             {
-              "id": "eafc95aa-3c87-43f5-bc22-c4ec1b4e0650",
+              "id": "f0f92dc1-5aa8-404b-a3ad-55c4387ab120",
               "name": "body_raw",
               "value": "={{ JSON.stringify($json.body ?? $json) }}",
               "type": "string"
             },
             {
-              "id": "8eb37fd0-3397-4c86-8e48-c2c551a0e7dc",
+              "id": "9b02461e-b699-41e7-9266-89a53689b5c6",
               "name": "auth_secret",
               "value": "={{ String($env.ATA_AUTH_SECRET || '') }}",
               "type": "string"
             },
             {
-              "id": "626c8d6d-34d1-4992-916c-52aaede16ac2",
+              "id": "7601640a-44b4-4796-92a7-abfa59208261",
               "name": "tem_gemini_key",
               "value": "={{ String(Boolean($env.GEMINI_API_KEY && String($env.GEMINI_API_KEY).trim())) }}",
               "type": "string"
             },
             {
-              "id": "0fb431a9-d955-4fe4-86b2-0dc9e4bee11c",
+              "id": "09db1081-6a9d-4d81-ba32-26b584bb5ff1",
               "name": "modelo_gemini",
               "value": "={{ $env.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}",
               "type": "string"
             },
             {
-              "id": "5e5a2e94-09ac-4cce-bc15-0f13de580093",
+              "id": "b80d0fa9-6422-49d7-912e-cf4c9cfc146a",
               "name": "modelo_tts",
               "value": "={{ $env.GEMINI_TTS_MODEL || 'gemini-3.8-flash-lite-tts' }}",
               "type": "string"
@@ -74,7 +74,7 @@
       }
     },
     {
-      "id": "fec66da8-4ced-468e-bd3e-be42e174e065",
+      "id": "eb436c4c-a552-42b2-8ec4-3703a4e8662a",
       "name": "Ler usuarios-ata",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
@@ -91,7 +91,7 @@
       }
     },
     {
-      "id": "f862cfcf-e940-46e0-83be-bfe20a0f97e1",
+      "id": "292bc7f1-57cf-4352-bd94-3ca79f19d9eb",
       "name": "Extrair JSON usuarios",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
@@ -107,7 +107,7 @@
       }
     },
     {
-      "id": "e178fdcd-b558-47bf-b91d-eceee3e6498d",
+      "id": "5dae6847-cc89-405b-ad9a-290f9393da7f",
       "name": "Validar token e entrada",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -116,11 +116,11 @@
         0
       ],
       "parameters": {
-        "jsCode": "\nfunction utf8Bytes(str) {\n  const s = String(str || '');\n  const out = [];\n  for (let i = 0; i < s.length; i++) {\n    let c = s.charCodeAt(i);\n    if (c < 0x80) {\n      out.push(c);\n    } else if (c < 0x800) {\n      out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));\n    } else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {\n      const c2 = s.charCodeAt(++i);\n      const cp = 0x10000 + (((c & 0x3ff) << 10) | (c2 & 0x3ff));\n      out.push(\n        0xf0 | (cp >> 18),\n        0x80 | ((cp >> 12) & 0x3f),\n        0x80 | ((cp >> 6) & 0x3f),\n        0x80 | (cp & 0x3f)\n      );\n    } else {\n      out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));\n    }\n  }\n  return out;\n}\n\nfunction bytesToUtf8(bytes) {\n  let out = '', i = 0;\n  while (i < bytes.length) {\n    const b0 = bytes[i++];\n    if (b0 < 0x80) out += String.fromCharCode(b0);\n    else if (b0 < 0xe0) out += String.fromCharCode(((b0 & 0x1f) << 6) | (bytes[i++] & 0x3f));\n    else if (b0 < 0xf0) out += String.fromCharCode(((b0 & 0x0f) << 12) | ((bytes[i++] & 0x3f) << 6) | (bytes[i++] & 0x3f));\n    else {\n      const cp = (((b0 & 0x07) << 18) | ((bytes[i++] & 0x3f) << 12) | ((bytes[i++] & 0x3f) << 6) | (bytes[i++] & 0x3f)) - 0x10000;\n      out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff));\n    }\n  }\n  return out;\n}\n\nconst SHA256_K = [\n  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,\n  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,\n  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,\n  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,\n  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,\n  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,\n  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,\n  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2\n];\n\nfunction rotr(n, x) { return (x >>> n) | (x << (32 - n)); }\n\nfunction sha256Bytes(msgBytes) {\n  const bytes = msgBytes.slice();\n  const bitLen = bytes.length * 8;\n  bytes.push(0x80);\n  while ((bytes.length % 64) !== 56) bytes.push(0);\n  const hi = Math.floor(bitLen / 0x100000000);\n  const lo = bitLen >>> 0;\n  bytes.push(\n    (hi >>> 24) & 0xff, (hi >>> 16) & 0xff, (hi >>> 8) & 0xff, hi & 0xff,\n    (lo >>> 24) & 0xff, (lo >>> 16) & 0xff, (lo >>> 8) & 0xff, lo & 0xff\n  );\n\n  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;\n  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;\n  const w = new Array(64);\n\n  for (let i = 0; i < bytes.length; i += 64) {\n    for (let j = 0; j < 16; j++) {\n      const idx = i + j * 4;\n      w[j] = ((bytes[idx] << 24) | (bytes[idx + 1] << 16) | (bytes[idx + 2] << 8) | bytes[idx + 3]) >>> 0;\n    }\n    for (let j = 16; j < 64; j++) {\n      const s0 = (rotr(7, w[j - 15]) ^ rotr(18, w[j - 15]) ^ (w[j - 15] >>> 3)) >>> 0;\n      const s1 = (rotr(17, w[j - 2]) ^ rotr(19, w[j - 2]) ^ (w[j - 2] >>> 10)) >>> 0;\n      w[j] = (w[j - 16] + s0 + w[j - 7] + s1) >>> 0;\n    }\n\n    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;\n    for (let j = 0; j < 64; j++) {\n      const S1 = (rotr(6, e) ^ rotr(11, e) ^ rotr(25, e)) >>> 0;\n      const ch = ((e & f) ^ ((~e) & g)) >>> 0;\n      const temp1 = (h + S1 + ch + SHA256_K[j] + w[j]) >>> 0;\n      const S0 = (rotr(2, a) ^ rotr(13, a) ^ rotr(22, a)) >>> 0;\n      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;\n      const temp2 = (S0 + maj) >>> 0;\n\n      h = g; g = f; f = e;\n      e = (d + temp1) >>> 0;\n      d = c; c = b; b = a;\n      a = (temp1 + temp2) >>> 0;\n    }\n\n    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;\n    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;\n  }\n\n  const out = [];\n  for (const hv of [h0, h1, h2, h3, h4, h5, h6, h7]) {\n    out.push((hv >>> 24) & 0xff, (hv >>> 16) & 0xff, (hv >>> 8) & 0xff, hv & 0xff);\n  }\n  return out;\n}\n\nfunction bytesToHex(bytes) {\n  return bytes.map(b => b.toString(16).padStart(2, '0')).join('');\n}\n\nfunction sha256Hex(str) {\n  return bytesToHex(sha256Bytes(utf8Bytes(str)));\n}\n\nfunction hmacSha256Hex(keyStr, msgStr) {\n  let keyBytes = utf8Bytes(keyStr);\n  if (keyBytes.length > 64) keyBytes = sha256Bytes(keyBytes);\n  while (keyBytes.length < 64) keyBytes.push(0);\n  const oKey = keyBytes.map(b => b ^ 0x5c);\n  const iKey = keyBytes.map(b => b ^ 0x36);\n  const inner = sha256Bytes(iKey.concat(utf8Bytes(msgStr)));\n  return bytesToHex(sha256Bytes(oKey.concat(inner)));\n}\n\nconst B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';\n\nfunction base64UrlEncode(str) {\n  const bytes = utf8Bytes(str);\n  let out = '';\n  for (let i = 0; i < bytes.length; i += 3) {\n    const b0 = bytes[i];\n    const b1 = i + 1 < bytes.length ? bytes[i + 1] : 0;\n    const b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;\n    out += B64_CHARS[b0 >> 2];\n    out += B64_CHARS[((b0 & 3) << 4) | (b1 >> 4)];\n    out += i + 1 < bytes.length ? B64_CHARS[((b1 & 15) << 2) | (b2 >> 6)] : '';\n    out += i + 2 < bytes.length ? B64_CHARS[b2 & 63] : '';\n  }\n  return out.replace(/\\+/g, '-').replace(/\\//g, '_');\n}\n\nfunction base64UrlDecode(b64u) {\n  const clean = String(b64u || '').replace(/-/g, '+').replace(/_/g, '/');\n  const bytes = [];\n  let buffer = 0, bits = 0;\n  for (let i = 0; i < clean.length; i++) {\n    const val = B64_CHARS.indexOf(clean[i]);\n    if (val < 0) continue;\n    buffer = (buffer << 6) | val;\n    bits += 6;\n    if (bits >= 8) {\n      bits -= 8;\n      bytes.push((buffer >> bits) & 0xff);\n    }\n  }\n  return bytesToUtf8(bytes);\n}\n\nfunction safeEqual(a, b) {\n  const sa = String(a || ''), sb = String(b || '');\n  if (sa.length !== sb.length || sa.length === 0) return false;\n  let diff = 0;\n  for (let i = 0; i < sa.length; i++) diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);\n  return diff === 0;\n}\n\nconst ctx = $('Extrair requisicao').first().json;\nconst authHeader = String(ctx.auth_header || '').trim();\nconst authSecret = String(ctx.auth_secret || '').trim();\nconst temGeminiKey = String(ctx.tem_gemini_key) === 'true';\n\nif (!temGeminiKey) {\n  return [{ json: { erro: true, status_code: 500, mensagem: 'GEMINI_API_KEY não configurada no servidor.' } }];\n}\n\nif (!authHeader.toLowerCase().startsWith('bearer ')) {\n  return [{ json: { erro: true, status_code: 401, mensagem: 'Sessão não autenticada. Faça login novamente.' } }];\n}\n\nconst token = authHeader.slice(7).trim();\nlet db = { usuarios: [] };\ntry {\n  db = JSON.parse(String($input.first().json?.data || '{}'));\n} catch (e) {}\nconst usuariosAtivos = (Array.isArray(db.usuarios) ? db.usuarios : []).filter(u => u && u.ativo !== false);\n\nlet sessao = null;\n\n// 1. Token fixo de dispositivo IoT / Casa Inteligente (\"ata_...\")\nif (token.startsWith('ata_')) {\n  const dev = usuariosAtivos.find(u => u.api_token && safeEqual(String(u.api_token), token));\n  if (!dev) {\n    return [{ json: { erro: true, status_code: 401, mensagem: 'Token de dispositivo inválido ou revogado.' } }];\n  }\n  sessao = { usuario: dev.usuario, nome: dev.nome || dev.usuario, perfil: dev.perfil || 'casa' };\n} else if (token.startsWith('ata1.')) {\n  // 2. Token de sessão assinado (\"ata1.<payload>.<sig>\")\n  const parts = token.split('.');\n  if (parts.length !== 3 || !authSecret) {\n    return [{ json: { erro: true, status_code: 401, mensagem: 'Token de sessão inválido.' } }];\n  }\n  const [, payloadB64, sig] = parts;\n  const expectedSig = hmacSha256Hex(authSecret, payloadB64);\n  if (!safeEqual(sig, expectedSig)) {\n    return [{ json: { erro: true, status_code: 401, mensagem: 'Assinatura de sessão inválida.' } }];\n  }\n  let claims = null;\n  try {\n    claims = JSON.parse(base64UrlDecode(payloadB64));\n  } catch (e) {\n    return [{ json: { erro: true, status_code: 401, mensagem: 'Token malformado.' } }];\n  }\n  const nowSec = Math.floor(Date.now() / 1000);\n  if (!claims || !claims.sub || !claims.exp || Number(claims.exp) < nowSec) {\n    return [{ json: { erro: true, status_code: 401, mensagem: 'Sessão expirada. Faça login novamente.' } }];\n  }\n  const userDb = usuariosAtivos.find(u => String(u.usuario || '').toLowerCase() === String(claims.sub).toLowerCase());\n  if (!userDb) {\n    return [{ json: { erro: true, status_code: 401, mensagem: 'Usuário desativado ou inexistente.' } }];\n  }\n  sessao = { usuario: userDb.usuario, nome: userDb.nome || userDb.usuario, perfil: userDb.perfil || 'morador' };\n} else {\n  return [{ json: { erro: true, status_code: 401, mensagem: 'Formato de token desconhecido.' } }];\n}\n\nlet body = {};\ntry {\n  body = JSON.parse(ctx.body_raw || '{}');\n} catch (e) {\n  return [{ json: { erro: true, status_code: 400, mensagem: 'Corpo JSON inválido.' } }];\n}\n\nconst textoInput = String(body.texto || body.comando || '').trim();\nconst audioBase64Raw = String(body.audio_base64 || '').trim();\nconst audioMimeRaw = String(body.audio_mime || 'audio/webm').split(';')[0].trim() || 'audio/webm';\nconst vozIa = body.voz_ia === true || String(body.voz_ia) === 'true';\n\nif (!textoInput && !audioBase64Raw) {\n  return [{ json: { erro: true, status_code: 400, mensagem: 'Envie um texto ou grave um áudio.' } }];\n}\n\n// Limpar eventual prefixo data:audio/...;base64,\nconst audioBase64 = audioBase64Raw.includes(',') ? audioBase64Raw.split(',').pop().trim() : audioBase64Raw;\n\nreturn [{\n  json: {\n    erro: false,\n    sessao,\n    canal: audioBase64 ? 'voz' : 'texto',\n    texto_input: textoInput,\n    audio_base64: audioBase64,\n    audio_mime: audioMimeRaw,\n    voz_ia: vozIa,\n    modelo_gemini: ctx.modelo_gemini || 'gemini-3.5-flash-lite',\n    modelo_tts: ctx.modelo_tts || 'gemini-3.8-flash-lite-tts',\n  }\n}];\n"
+        "jsCode": "\nfunction utf8Bytes(str) {\n  const s = String(str || '');\n  const out = [];\n  for (let i = 0; i < s.length; i++) {\n    let c = s.charCodeAt(i);\n    if (c < 0x80) {\n      out.push(c);\n    } else if (c < 0x800) {\n      out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));\n    } else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {\n      const c2 = s.charCodeAt(++i);\n      const cp = 0x10000 + (((c & 0x3ff) << 10) | (c2 & 0x3ff));\n      out.push(\n        0xf0 | (cp >> 18),\n        0x80 | ((cp >> 12) & 0x3f),\n        0x80 | ((cp >> 6) & 0x3f),\n        0x80 | (cp & 0x3f)\n      );\n    } else {\n      out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));\n    }\n  }\n  return out;\n}\n\nfunction bytesToUtf8(bytes) {\n  let out = '', i = 0;\n  while (i < bytes.length) {\n    const b0 = bytes[i++];\n    if (b0 < 0x80) out += String.fromCharCode(b0);\n    else if (b0 < 0xe0) out += String.fromCharCode(((b0 & 0x1f) << 6) | (bytes[i++] & 0x3f));\n    else if (b0 < 0xf0) out += String.fromCharCode(((b0 & 0x0f) << 12) | ((bytes[i++] & 0x3f) << 6) | (bytes[i++] & 0x3f));\n    else {\n      const cp = (((b0 & 0x07) << 18) | ((bytes[i++] & 0x3f) << 12) | ((bytes[i++] & 0x3f) << 6) | (bytes[i++] & 0x3f)) - 0x10000;\n      out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff));\n    }\n  }\n  return out;\n}\n\nconst SHA256_K = [\n  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,\n  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,\n  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,\n  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,\n  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,\n  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,\n  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,\n  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2\n];\n\nfunction rotr(n, x) { return (x >>> n) | (x << (32 - n)); }\n\nfunction sha256Bytes(msgBytes) {\n  const bytes = msgBytes.slice();\n  const bitLen = bytes.length * 8;\n  bytes.push(0x80);\n  while ((bytes.length % 64) !== 56) bytes.push(0);\n  const hi = Math.floor(bitLen / 0x100000000);\n  const lo = bitLen >>> 0;\n  bytes.push(\n    (hi >>> 24) & 0xff, (hi >>> 16) & 0xff, (hi >>> 8) & 0xff, hi & 0xff,\n    (lo >>> 24) & 0xff, (lo >>> 16) & 0xff, (lo >>> 8) & 0xff, lo & 0xff\n  );\n\n  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;\n  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;\n  const w = new Array(64);\n\n  for (let i = 0; i < bytes.length; i += 64) {\n    for (let j = 0; j < 16; j++) {\n      const idx = i + j * 4;\n      w[j] = ((bytes[idx] << 24) | (bytes[idx + 1] << 16) | (bytes[idx + 2] << 8) | bytes[idx + 3]) >>> 0;\n    }\n    for (let j = 16; j < 64; j++) {\n      const s0 = (rotr(7, w[j - 15]) ^ rotr(18, w[j - 15]) ^ (w[j - 15] >>> 3)) >>> 0;\n      const s1 = (rotr(17, w[j - 2]) ^ rotr(19, w[j - 2]) ^ (w[j - 2] >>> 10)) >>> 0;\n      w[j] = (w[j - 16] + s0 + w[j - 7] + s1) >>> 0;\n    }\n\n    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;\n    for (let j = 0; j < 64; j++) {\n      const S1 = (rotr(6, e) ^ rotr(11, e) ^ rotr(25, e)) >>> 0;\n      const ch = ((e & f) ^ ((~e) & g)) >>> 0;\n      const temp1 = (h + S1 + ch + SHA256_K[j] + w[j]) >>> 0;\n      const S0 = (rotr(2, a) ^ rotr(13, a) ^ rotr(22, a)) >>> 0;\n      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;\n      const temp2 = (S0 + maj) >>> 0;\n\n      h = g; g = f; f = e;\n      e = (d + temp1) >>> 0;\n      d = c; c = b; b = a;\n      a = (temp1 + temp2) >>> 0;\n    }\n\n    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;\n    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;\n  }\n\n  const out = [];\n  for (const hv of [h0, h1, h2, h3, h4, h5, h6, h7]) {\n    out.push((hv >>> 24) & 0xff, (hv >>> 16) & 0xff, (hv >>> 8) & 0xff, hv & 0xff);\n  }\n  return out;\n}\n\nfunction bytesToHex(bytes) {\n  return bytes.map(b => b.toString(16).padStart(2, '0')).join('');\n}\n\nfunction sha256Hex(str) {\n  return bytesToHex(sha256Bytes(utf8Bytes(str)));\n}\n\nfunction hmacSha256Hex(keyStr, msgStr) {\n  let keyBytes = utf8Bytes(keyStr);\n  if (keyBytes.length > 64) keyBytes = sha256Bytes(keyBytes);\n  while (keyBytes.length < 64) keyBytes.push(0);\n  const oKey = keyBytes.map(b => b ^ 0x5c);\n  const iKey = keyBytes.map(b => b ^ 0x36);\n  const inner = sha256Bytes(iKey.concat(utf8Bytes(msgStr)));\n  return bytesToHex(sha256Bytes(oKey.concat(inner)));\n}\n\nconst B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';\n\nfunction base64UrlEncode(str) {\n  const bytes = utf8Bytes(str);\n  let out = '';\n  for (let i = 0; i < bytes.length; i += 3) {\n    const b0 = bytes[i];\n    const b1 = i + 1 < bytes.length ? bytes[i + 1] : 0;\n    const b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;\n    out += B64_CHARS[b0 >> 2];\n    out += B64_CHARS[((b0 & 3) << 4) | (b1 >> 4)];\n    out += i + 1 < bytes.length ? B64_CHARS[((b1 & 15) << 2) | (b2 >> 6)] : '';\n    out += i + 2 < bytes.length ? B64_CHARS[b2 & 63] : '';\n  }\n  return out.replace(/\\+/g, '-').replace(/\\//g, '_');\n}\n\nfunction base64UrlDecode(b64u) {\n  const clean = String(b64u || '').replace(/-/g, '+').replace(/_/g, '/');\n  const bytes = [];\n  let buffer = 0, bits = 0;\n  for (let i = 0; i < clean.length; i++) {\n    const val = B64_CHARS.indexOf(clean[i]);\n    if (val < 0) continue;\n    buffer = (buffer << 6) | val;\n    bits += 6;\n    if (bits >= 8) {\n      bits -= 8;\n      bytes.push((buffer >> bits) & 0xff);\n    }\n  }\n  return bytesToUtf8(bytes);\n}\n\nfunction safeEqual(a, b) {\n  const sa = String(a || ''), sb = String(b || '');\n  if (sa.length !== sb.length || sa.length === 0) return false;\n  let diff = 0;\n  for (let i = 0; i < sa.length; i++) diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);\n  return diff === 0;\n}\n\nconst ctx = $('Extrair requisicao').first().json;\nconst authHeader = String(ctx.auth_header || '').trim();\nconst authSecret = String(ctx.auth_secret || '').trim();\nconst temGeminiKey = String(ctx.tem_gemini_key) === 'true';\n\nif (!temGeminiKey) {\n  return [{ json: { erro: true, status_code: 500, mensagem: 'GEMINI_API_KEY não configurada no servidor.' } }];\n}\n\nif (!authHeader.toLowerCase().startsWith('bearer ')) {\n  return [{ json: { erro: true, status_code: 401, mensagem: 'Sessão não autenticada. Faça login novamente.' } }];\n}\n\nconst token = authHeader.slice(7).trim();\nlet db = { usuarios: [] };\ntry {\n  db = JSON.parse(String($input.first().json?.data || '{}'));\n} catch (e) {}\nconst usuariosAtivos = (Array.isArray(db.usuarios) ? db.usuarios : []).filter(u => u && u.ativo !== false);\n\nlet sessao = null;\n\n// 1. Token fixo de dispositivo IoT / Casa Inteligente (\"ata_...\")\nif (token.startsWith('ata_')) {\n  const dev = usuariosAtivos.find(u => u.api_token && safeEqual(String(u.api_token), token));\n  if (!dev) {\n    return [{ json: { erro: true, status_code: 401, mensagem: 'Token de dispositivo inválido ou revogado.' } }];\n  }\n  sessao = { usuario: dev.usuario, nome: dev.nome || dev.usuario, perfil: dev.perfil || 'casa' };\n} else if (token.startsWith('ata1.')) {\n  // 2. Token de sessão assinado (\"ata1.<payload>.<sig>\")\n  const parts = token.split('.');\n  if (parts.length !== 3 || !authSecret) {\n    return [{ json: { erro: true, status_code: 401, mensagem: 'Token de sessão inválido.' } }];\n  }\n  const [, payloadB64, sig] = parts;\n  const expectedSig = hmacSha256Hex(authSecret, payloadB64);\n  if (!safeEqual(sig, expectedSig)) {\n    return [{ json: { erro: true, status_code: 401, mensagem: 'Assinatura de sessão inválida.' } }];\n  }\n  let claims = null;\n  try {\n    claims = JSON.parse(base64UrlDecode(payloadB64));\n  } catch (e) {\n    return [{ json: { erro: true, status_code: 401, mensagem: 'Token malformado.' } }];\n  }\n  const nowSec = Math.floor(Date.now() / 1000);\n  if (!claims || !claims.sub || !claims.exp || Number(claims.exp) < nowSec) {\n    return [{ json: { erro: true, status_code: 401, mensagem: 'Sessão expirada. Faça login novamente.' } }];\n  }\n  const userDb = usuariosAtivos.find(u => String(u.usuario || '').toLowerCase() === String(claims.sub).toLowerCase());\n  if (!userDb) {\n    return [{ json: { erro: true, status_code: 401, mensagem: 'Usuário desativado ou inexistente.' } }];\n  }\n  sessao = { usuario: userDb.usuario, nome: userDb.nome || userDb.usuario, perfil: userDb.perfil || 'morador' };\n} else {\n  return [{ json: { erro: true, status_code: 401, mensagem: 'Formato de token desconhecido.' } }];\n}\n\nlet body = {};\ntry {\n  body = JSON.parse(ctx.body_raw || '{}');\n} catch (e) {\n  return [{ json: { erro: true, status_code: 400, mensagem: 'Corpo JSON inválido.' } }];\n}\n\nconst textoInput = String(body.texto || body.comando || '').trim();\nconst audioBase64Raw = String(body.audio_base64 || '').trim();\nconst audioMimeRaw = String(body.audio_mime || 'audio/webm').split(';')[0].trim() || 'audio/webm';\nconst vozIa = body.voz_ia === true || String(body.voz_ia) === 'true';\n\nif (!textoInput && !audioBase64Raw) {\n  return [{ json: { erro: true, status_code: 400, mensagem: 'Envie um texto ou grave um áudio.' } }];\n}\n\n// Limpar eventual prefixo data:audio/...;base64,\nconst audioBase64 = audioBase64Raw.includes(',') ? audioBase64Raw.split(',').pop().trim() : audioBase64Raw;\n\nconst histRaw = Array.isArray(body.historico_conversa) ? body.historico_conversa : [];\nconst historicoConversa = histRaw\n  .slice(-8)\n  .map(m => ({\n    role: m?.role === 'assistant' ? 'ATA' : 'Usuário',\n    text: String(m?.text || '').replace(/\\s+/g, ' ').trim().slice(0, 400),\n  }))\n  .filter(m => m.text.length > 0);\n\nreturn [{\n  json: {\n    erro: false,\n    sessao,\n    canal: audioBase64 ? 'voz' : 'texto',\n    texto_input: textoInput,\n    audio_base64: audioBase64,\n    audio_mime: audioMimeRaw,\n    voz_ia: vozIa,\n    historico_conversa: historicoConversa,\n    modelo_gemini: ctx.modelo_gemini || 'gemini-3.5-flash-lite',\n    modelo_tts: ctx.modelo_tts || 'gemini-3.8-flash-lite-tts',\n  }\n}];\n"
       }
     },
     {
-      "id": "a5f5e695-0402-4392-8f2a-3786194238d7",
+      "id": "ebd809eb-4046-4f70-91e6-c960aefff436",
       "name": "Erro de auth ou entrada?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -138,7 +138,7 @@
           },
           "conditions": [
             {
-              "id": "5486c6bf-5771-45e4-ad8d-cdbcb0f4b5ae",
+              "id": "d1a724e6-a962-4519-ae8b-59f8654e103e",
               "leftValue": "={{ Boolean($json.erro) }}",
               "rightValue": "",
               "operator": {
@@ -154,7 +154,7 @@
       }
     },
     {
-      "id": "24aacf31-6e4f-4a4f-a305-621acfb9640f",
+      "id": "6c2528a1-b12a-4345-9586-dda99236cb2a",
       "name": "Responder erro auth",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -171,7 +171,7 @@
       }
     },
     {
-      "id": "f552efeb-51d6-4fb1-bb7e-e28c4475ecfd",
+      "id": "9ae654b2-44b8-43ea-b446-df98e362a060",
       "name": "Ler preferencias",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
@@ -188,7 +188,7 @@
       }
     },
     {
-      "id": "2d6a1b32-c71d-40b6-8f04-d222207327d0",
+      "id": "ec6a1adb-0add-4acb-9e02-a8e99af9032e",
       "name": "Extrair preferencias",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
@@ -204,7 +204,7 @@
       }
     },
     {
-      "id": "5731e534-87bf-428a-849f-23a8071c8a24",
+      "id": "8fd4afa9-0100-4791-a8fa-83a4677404e0",
       "name": "Ler notion-guia",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
@@ -221,7 +221,7 @@
       }
     },
     {
-      "id": "d42089cd-7b06-4e24-a7a3-3b11ca481c25",
+      "id": "f1cf34ae-a187-4494-a90d-9e1ccc5b23bc",
       "name": "Extrair notion-guia",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
@@ -237,7 +237,7 @@
       }
     },
     {
-      "id": "c01f6c05-4c08-4e71-ba32-4e44fc150bda",
+      "id": "2279424b-cce0-40c6-b7df-c1b911685ddf",
       "name": "Montar requisicao multimodal",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -246,11 +246,11 @@
         40
       ],
       "parameters": {
-        "jsCode": "\nconst req = $('Validar token e entrada').first().json;\nconst preferencias = String($('Extrair preferencias').first()?.json?.data || '');\nconst guia = String($input.first()?.json?.data || '');\n\nconst agoraSp = $now.setZone('America/Sao_Paulo');\nconst dataHoje = agoraSp.toFormat('yyyy-MM-dd');\nconst horaAgora = agoraSp.toFormat('HH:mm');\nconst dataMais7 = agoraSp.plus({ days: 7 }).toFormat('yyyy-MM-dd');\nconst diasPt = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];\nconst diaSemanaHoje = diasPt[agoraSp.weekday % 7];\n\nconst instrucaoEntrada = req.canal === 'voz'\n  ? 'O usuário enviou uma mensagem de VOZ em áudio. Primeiro transcreva fielmente em português no campo \"transcricao\" exatamente o que ele disse, e em seguida preencha os demais campos da ação.'\n  : `Pedido digitado pelo usuário: ${JSON.stringify(req.texto_input)} (repita este texto em \"transcricao\").`;\n\nconst prompt = `Você é o cérebro orquestrador do ATA (Assistente de Trabalho Autônomo).\nUsuário autenticado: ${req.sessao.nome} (login: ${req.sessao.usuario}, perfil: ${req.sessao.perfil}).\nData/hora atual (America/Sao_Paulo): ${dataHoje} (${diaSemanaHoje}) às ${horaAgora}. Daqui a 7 dias: ${dataMais7}.\n\n${instrucaoEntrada}\n\nDecida o \"dominio\" correto e retorne APENAS um JSON válido:\n1) \"dominio\": \"notion\" -> qualquer consulta, criação, conclusão, edição ou exclusão de tarefas, rotina, calendário, compromissos, projetos dev, vídeos, casal ou mídia.\n   - \"Hábitos Atômicos\" (database dentro do calendário):\n     * TAREFAS / ROTINA SEMANAL: têm \"Dia da Semana\" preenchido (ex.: hoje é \"${diaSemanaHoje}\") e NÃO têm \"Data\". Quando o usuário perguntar sobre rotina/tarefas de \"hoje\" (\"da minha rotina, o que tenho hoje\"), use \"apenas_rotina\": true e \"dia_semana\": [\"${diaSemanaHoje}\"], deixando \"data_inicio\" e \"data_fim\" VAZIOS!\n     * EVENTOS: têm \"Data\" preenchida e \"Dia da Semana\" vazio. Quando perguntar sobre eventos de hoje ou de um período, use \"fora_da_rotina\": true com \"data_inicio\" e \"data_fim\" em YYYY-MM-DD.\n     * TUDO DE HOJE (\"o que ainda tenho para fazer hoje?\" de forma geral): use \"incluir_rotina_e_eventos\": true, \"dia_semana\": [\"${diaSemanaHoje}\"], \"data_inicio\": \"${dataHoje}\", \"data_fim\": \"${dataHoje}\".\n     * PENDENTES (\"que ainda não fiz\", \"pendentes\", \"a fazer\"): defina \"apenas_pendentes\": true.\n   - \"CALENDÁRIO (ROTINA)\": página com listas to-do em \"STAND-BY\" (padrão para novas tarefas sem data), \"Faculdade\" (toggle), \"Médico\" (toggle).\n   - Outras áreas: \"A fazeres (Organização Pessoal)\", \"Arievilo Dev\", \"Tasks per Projects\", \"Davinho & Maria\", \"Arievilo_Records\", \"MÍDIA REFIPA\", \"Atividades\", \"Site\".\n2) \"dominio\": \"obsidian\" -> APENAS quando o usuário pedir para ler uma nota específica do vault DIFERENTE de \"preferencias\" (ex.: uma nota em Historico/2026-12-05).\n3) \"dominio\": \"conversa\" -> saudações, perguntas sobre o que o ATA pode fazer, perguntas sobre as preferências do usuário (que já estão listadas abaixo em \"Preferências do sistema\"!), dúvidas gerais ou conversas diretas. Preencha \"resposta_direta\" de forma clara, completa e objetiva em português.\n\nSuas capacidades atuais para explicar quando perguntado:\n- Consultar, criar, concluir, editar e apagar tarefas e compromissos no Notion (CALENDÁRIO (ROTINA), Hábitos Atômicos, STAND-BY, projetos e demais páginas autorizadas, respeitando páginas bloqueadas de senhas);\n- Consultar notas e manter memória/histórico diário automático no Obsidian;\n- Entender comandos digitados ou falados por áudio (transcrição automática) e responder em texto e voz.\n\nPreferências do sistema (conteúdo real de ATA/preferencias.md no Obsidian):\n${preferencias.slice(0, 1500)}\n\nGuia do Notion:\n${guia.slice(0, 1800)}\n\nFormato obrigatório do JSON:\n{\n  \"transcricao\": \"texto transcrito do áudio ou texto enviado\",\n  \"dominio\": \"notion\" | \"obsidian\" | \"conversa\",\n  \"acao\": \"ler\" | \"criar\" | \"editar\" | \"apagar\" | \"mapear\" | \"responder\",\n  \"nota_obsidian\": \"preferencias (apenas se dominio=obsidian)\",\n  \"alvo\": \"nome da página ou database (se dominio=notion)\",\n  \"secao\": \"STAND-BY | Faculdade | Médico | Avulsos | ''\",\n  \"fora_da_rotina\": true | false,\n  \"apenas_rotina\": true | false,\n  \"incluir_rotina_e_eventos\": true | false,\n  \"apenas_pendentes\": true | false,\n  \"data_inicio\": \"YYYY-MM-DD ou ''\",\n  \"data_fim\": \"YYYY-MM-DD ou ''\",\n  \"texto\": \"texto de novo item (para criar)\",\n  \"busca\": \"texto de item existente (para editar, apagar ou buscar)\",\n  \"novo_texto\": \"\",\n  \"concluido\": true | false | null,\n  \"status\": \"\",\n  \"dia_semana\": [],\n  \"hora\": \"\",\n  \"prioridade\": \"\",\n  \"data\": \"\",\n  \"resposta_direta\": \"resposta em português se dominio=conversa\"\n}`;\n\nconst parts = [];\nif (req.canal === 'voz' && req.audio_base64) {\n  parts.push({\n    inlineData: {\n      mimeType: req.audio_mime,\n      data: req.audio_base64,\n    }\n  });\n}\nparts.push({ text: prompt });\n\nreturn [{\n  json: {\n    modelo_gemini: req.modelo_gemini,\n    preferencias,\n    data_hoje: dataHoje,\n    gemini_body: {\n      contents: [{ parts }],\n      generationConfig: {\n        temperature: 0.1,\n        responseMimeType: 'application/json',\n      },\n    },\n  }\n}];\n"
+        "jsCode": "\nconst req = $('Validar token e entrada').first().json;\nconst preferencias = String($('Extrair preferencias').first()?.json?.data || '');\nconst guia = String($input.first()?.json?.data || '');\n\nconst agoraSp = $now.setZone('America/Sao_Paulo');\nconst dataHoje = agoraSp.toFormat('yyyy-MM-dd');\nconst horaAgora = agoraSp.toFormat('HH:mm');\nconst dataMais7 = agoraSp.plus({ days: 7 }).toFormat('yyyy-MM-dd');\nconst diasPt = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];\nconst diaSemanaHoje = diasPt[agoraSp.weekday % 7];\n\nconst instrucaoEntrada = req.canal === 'voz'\n  ? 'O usuário enviou uma mensagem de VOZ em áudio. Primeiro transcreva fielmente em português no campo \"transcricao\" exatamente o que ele disse, e em seguida preencha os demais campos da ação.'\n  : `Pedido digitado pelo usuário: ${JSON.stringify(req.texto_input)} (repita este texto em \"transcricao\").`;\n\nconst histLinhas = (req.historico_conversa || []).map(m => `- ${m.role}: ${m.text}`).join('\\n');\nconst blocoHistorico = histLinhas\n  ? `Histórico recente desta conversa na tela (use para resolver referências como \"ela\", \"ele\", \"essa tarefa\", \"isso\" ou completar dados pedidos pelo ATA na mensagem anterior):\\n${histLinhas}\\n`\n  : 'Histórico recente desta conversa: (primeira mensagem da sessão)\\n';\n\nconst prompt = `Você é o cérebro orquestrador do ATA (Assistente de Trabalho Autônomo).\nUsuário autenticado: ${req.sessao.nome} (login: ${req.sessao.usuario}, perfil: ${req.sessao.perfil}).\nData/hora atual (America/Sao_Paulo): ${dataHoje} (${diaSemanaHoje}) às ${horaAgora}. Daqui a 7 dias: ${dataMais7}.\n\n${blocoHistorico}\n${instrucaoEntrada}\n\nDecida o \"dominio\" correto e retorne APENAS um JSON válido:\n1) \"dominio\": \"notion\" -> qualquer consulta, criação, conclusão, edição ou exclusão de tarefas, rotina, calendário, compromissos, projetos dev, vídeos, casal ou mídia.\n   - \"Hábitos Atômicos\" (database dentro do calendário):\n     * TAREFAS / ROTINA SEMANAL: têm \"Dia da Semana\" preenchido (ex.: hoje é \"${diaSemanaHoje}\") e NÃO têm \"Data\". Quando o usuário perguntar sobre rotina/tarefas de \"hoje\" (\"da minha rotina, o que tenho hoje\"), use \"apenas_rotina\": true e \"dia_semana\": [\"${diaSemanaHoje}\"], deixando \"data_inicio\" e \"data_fim\" VAZIOS!\n     * EVENTOS: têm \"Data\" preenchida e \"Dia da Semana\" vazio. Quando perguntar sobre eventos de hoje ou de um período, use \"fora_da_rotina\": true com \"data_inicio\" e \"data_fim\" em YYYY-MM-DD.\n     * TUDO DE HOJE (\"o que ainda tenho para fazer hoje?\" de forma geral): use \"incluir_rotina_e_eventos\": true, \"dia_semana\": [\"${diaSemanaHoje}\"], \"data_inicio\": \"${dataHoje}\", \"data_fim\": \"${dataHoje}\".\n     * PENDENTES (\"que ainda não fiz\", \"pendentes\", \"a fazer\"): defina \"apenas_pendentes\": true.\n   - \"CALENDÁRIO (ROTINA)\": página com listas to-do em \"STAND-BY\" (padrão para novas tarefas sem data), \"Faculdade\" (toggle), \"Médico\" (toggle).\n   - Outras áreas: \"A fazeres (Organização Pessoal)\", \"Arievilo Dev\", \"Tasks per Projects\", \"Davinho & Maria\", \"Arievilo_Records\", \"MÍDIA REFIPA\", \"Atividades\", \"Site\".\n2) \"dominio\": \"pessoas\" -> qualquer pedido para registrar/cadastrar uma pessoa do convívio, atualizar apelido/aniversário/telefone/preferências/notas de alguém, vincular parentesco/cônjuge/amizade, perguntar quem é alguém (\"quem é minha esposa?\", \"o que sei sobre a Duda?\") ou listar pessoas cadastradas.\n   - Use \"acao\": \"registrar\" (para criar ou atualizar dados/notas de uma pessoa), \"consultar\" (buscar dados de uma pessoa ou grupo), \"listar\" (listar todas as pessoas) ou \"apagar\" (arquivar registro).\n   - Preencha \"pessoa_nome\", \"relacao\" (ex.: \"esposa\", \"pai\", \"amigo\", \"sogro\"), \"categoria\" (\"familia\", \"amigos\", \"trabalho\", \"igreja\" ou \"\"), \"vinculado_a\" (vazio se a relação for com o próprio usuário titular; ou o nome da outra pessoa se for ex.: \"pai da Maria\"), \"apelidos\" (array), \"aniversario\", \"telefone\" e \"observacao\".\n3) \"dominio\": \"obsidian\" -> APENAS quando o usuário pedir para ler uma nota específica do vault DIFERENTE de \"preferencias\" e DIFERENTE de \"Pessoas\" (ex.: uma nota em Historico/2026-12-06).\n4) \"dominio\": \"conversa\" -> saudações, perguntas sobre o que o ATA pode fazer, perguntas sobre as preferências do usuário (que já estão listadas abaixo em \"Preferências do sistema\"!), dúvidas gerais ou conversas diretas. Preencha \"resposta_direta\" de forma clara, completa e objetiva em português.\n\nSuas capacidades atuais para explicar quando perguntado:\n- Consultar, criar, concluir, editar e apagar tarefas e compromissos no Notion (CALENDÁRIO (ROTINA), Hábitos Atômicos, STAND-BY, projetos e demais páginas autorizadas, respeitando páginas bloqueadas de senhas);\n- Cadastrar e consultar pessoas do convívio na memória relacional do Obsidian (pasta ATA/Pessoas/, com vínculos bidirecionais como cônjuge, família, amigos e notas pessoais);\n- Consultar notas e manter memória/histórico diário automático no Obsidian;\n- Entender comandos digitados ou falados por áudio (transcrição automática) e responder em texto e voz.\n\nPreferências do sistema (conteúdo real de ATA/preferencias.md no Obsidian):\n${preferencias.slice(0, 1500)}\n\nGuia do Notion:\n${guia.slice(0, 1800)}\n\nFormato obrigatório do JSON:\n{\n  \"transcricao\": \"texto transcrito do áudio ou texto enviado\",\n  \"dominio\": \"notion\" | \"pessoas\" | \"obsidian\" | \"conversa\",\n  \"acao\": \"ler\" | \"criar\" | \"editar\" | \"apagar\" | \"mapear\" | \"registrar\" | \"consultar\" | \"listar\" | \"responder\",\n  \"pessoa_nome\": \"nome completo da pessoa (se dominio=pessoas)\",\n  \"relacao\": \"esposa | marido | pai | mae | amigo | colega | '' (se dominio=pessoas)\",\n  \"categoria\": \"familia | amigos | trabalho | igreja | '' (se dominio=pessoas)\",\n  \"vinculado_a\": \"outra pessoa alvo se não for o titular, ou '' (se dominio=pessoas)\",\n  \"apelidos\": [\"apelido1\"],\n  \"aniversario\": \"DD/MM ou YYYY-MM-DD ou ''\",\n  \"telefone\": \"\",\n  \"observacao\": \"nota ou preferência sobre a pessoa (se dominio=pessoas)\",\n  \"nota_obsidian\": \"preferencias (apenas se dominio=obsidian)\",\n  \"alvo\": \"nome da página ou database (se dominio=notion)\",\n  \"secao\": \"STAND-BY | Faculdade | Médico | Avulsos | ''\",\n  \"fora_da_rotina\": true | false,\n  \"apenas_rotina\": true | false,\n  \"incluir_rotina_e_eventos\": true | false,\n  \"apenas_pendentes\": true | false,\n  \"data_inicio\": \"YYYY-MM-DD ou ''\",\n  \"data_fim\": \"YYYY-MM-DD ou ''\",\n  \"texto\": \"texto de novo item (para criar)\",\n  \"busca\": \"texto de item existente (para editar, apagar ou buscar)\",\n  \"novo_texto\": \"\",\n  \"concluido\": true | false | null,\n  \"status\": \"\",\n  \"dia_semana\": [],\n  \"hora\": \"\",\n  \"prioridade\": \"\",\n  \"data\": \"\",\n  \"resposta_direta\": \"resposta em português se dominio=conversa\"\n}`;\n\nconst parts = [];\nif (req.canal === 'voz' && req.audio_base64) {\n  parts.push({\n    inlineData: {\n      mimeType: req.audio_mime,\n      data: req.audio_base64,\n    }\n  });\n}\nparts.push({ text: prompt });\n\nreturn [{\n  json: {\n    modelo_gemini: req.modelo_gemini,\n    preferencias,\n    data_hoje: dataHoje,\n    gemini_body: {\n      contents: [{ parts }],\n      generationConfig: {\n        temperature: 0.1,\n        responseMimeType: 'application/json',\n      },\n    },\n  }\n}];\n"
       }
     },
     {
-      "id": "75813db9-aa89-4992-b3b2-5532d3c49fd4",
+      "id": "5194c625-e41a-49e7-a203-8fd0074234d0",
       "name": "Gemini Transcrever e Planejar",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -283,7 +283,7 @@
       }
     },
     {
-      "id": "f652f329-a1e7-42d4-a732-b729fffc64fd",
+      "id": "1edf5849-c25a-41b0-b7ed-658bf4d45231",
       "name": "Gemini primario falhou?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -301,7 +301,7 @@
           },
           "conditions": [
             {
-              "id": "ceac3347-0271-40fd-9b22-68231fc76fa5",
+              "id": "78879b1a-bd0a-4b47-a00c-ad8f09a3f3fe",
               "leftValue": "={{ Boolean($json.error) }}",
               "rightValue": "",
               "operator": {
@@ -317,7 +317,7 @@
       }
     },
     {
-      "id": "77f63c5f-7116-4096-bc74-cb718572d7da",
+      "id": "191cd6c0-a418-4968-b648-86ecf1e7c66f",
       "name": "Gemini Fallback Planejar",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -350,7 +350,7 @@
       }
     },
     {
-      "id": "80d848ce-e0c0-4844-ab97-fe70b799b832",
+      "id": "432ea62b-b462-4b84-9d9f-91c4db46bee0",
       "name": "Rotear intencao",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -359,11 +359,11 @@
         40
       ],
       "parameters": {
-        "jsCode": "\nconst req = $('Validar token e entrada').first().json;\nconst ctxPrompt = $('Montar requisicao multimodal').first().json;\nconst respGemini = $input.first().json || {};\n\nif (respGemini.error) {\n  const rawErr = String(respGemini.error?.message || JSON.stringify(respGemini.error));\n  const isOverload = /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand/i.test(rawErr);\n  const friendly = isOverload\n    ? 'Os servidores do Google Gemini estão com pico de demanda neste instante (503/429). Aguarde alguns segundos e tente novamente.'\n    : `Erro na API do Gemini: ${rawErr.slice(0, 220)}`;\n  return [{ json: { erro: true, status_code: Number(respGemini.error?.code || 503), mensagem: friendly } }];\n}\n\nconst rawText = ((respGemini.candidates?.[0]?.content?.parts || [])\n  .filter(p => !p.thought)\n  .map(p => p.text || '')\n  .join('') || '{}').trim();\n\nfunction norm(s) {\n  return String(s || '')\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .toLowerCase()\n    .trim();\n}\n\nlet parsed = {};\ntry {\n  parsed = JSON.parse(rawText);\n} catch (e) {\n  const m = rawText.match(/\\{[\\s\\S]*\\}/);\n  if (m) {\n    try { parsed = JSON.parse(m[0]); } catch (e2) {}\n  }\n}\n\nconst transcricao = String(parsed.transcricao || req.texto_input || '').trim();\nif (!transcricao) {\n  return [{ json: { erro: true, status_code: 400, mensagem: 'Não foi possível compreender o áudio enviado. Tente falar mais perto do microfone.' } }];\n}\n\nconst nCmd = norm(transcricao);\nconst dominio = ['notion', 'obsidian', 'conversa'].includes(norm(parsed.dominio)) ? norm(parsed.dominio) : 'notion';\nlet acao = norm(parsed.acao || 'ler');\n\n// Trava de segurança: perfil \"casa\" (futuros painéis/dispositivos) não pode apagar dados pessoais\nif (acao === 'apagar' && req.sessao.perfil === 'casa') {\n  return [{ json: { erro: true, status_code: 403, mensagem: 'Perfil \"casa\" não tem permissão para apagar itens pessoais.' } }];\n}\n\n// Trava de segurança: exige verbo explícito de exclusão na fala/texto do usuário\nif (dominio === 'notion' && acao === 'apagar' && !/(apag|remov|exclu|delet|tirar)/.test(nCmd)) {\n  return [{\n    json: {\n      erro: true,\n      status_code: 400,\n      mensagem: `Trava de segurança: entendi \"${transcricao}\", mas nenhuma exclusão é executada sem verbo explícito (apagar/remover/excluir).`\n    }\n  }];\n}\n\nif (dominio === 'conversa') {\n  return [{\n    json: {\n      erro: false,\n      dominio: 'conversa',\n      transcricao,\n      resposta_pronta: String(parsed.resposta_direta || 'Pronto! Como posso ajudar?').trim(),\n      intencao: parsed,\n    }\n  }];\n}\n\nif (dominio === 'obsidian') {\n  const notaLimpa = String(parsed.nota_obsidian || 'preferencias')\n    .replace(/\\.md$/i, '')\n    .replace(/^\\/+/, '')\n    .replace(/^ata\\//i, '')\n    .trim() || 'preferencias';\n\n  // Se for preferencias e o Gemini já formulou resposta_direta com base na nota carregada, evita 2ª chamada\n  if (norm(notaLimpa) === 'preferencias' && parsed.resposta_direta && String(parsed.resposta_direta).trim().length > 5) {\n    return [{\n      json: {\n        erro: false,\n        dominio: 'conversa',\n        dominio_exibicao: 'obsidian',\n        transcricao,\n        resposta_pronta: String(parsed.resposta_direta).trim(),\n        intencao: parsed,\n      }\n    }];\n  }\n\n  return [{\n    json: {\n      erro: false,\n      dominio: 'obsidian',\n      transcricao,\n      obsidian_body: {\n        nota: notaLimpa,\n        pergunta: transcricao,\n        origem: `web-${req.sessao.usuario}`,\n      },\n      intencao: parsed,\n    }\n  }];\n}\n\n// Dominio = notion\nconst payloadCrud = {\n  acao: ['ler', 'criar', 'editar', 'apagar', 'mapear'].includes(acao) ? acao : 'ler',\n  origem: `web-${req.sessao.usuario}`,\n  alvo: parsed.alvo || 'CALENDÁRIO (ROTINA)',\n};\nif (parsed.secao) payloadCrud.secao = parsed.secao;\nif (parsed.fora_da_rotina === true) payloadCrud.fora_da_rotina = true;\nif (parsed.apenas_rotina === true) payloadCrud.apenas_rotina = true;\nif (parsed.incluir_rotina_e_eventos === true) payloadCrud.incluir_rotina_e_eventos = true;\nif (parsed.apenas_pendentes === true) payloadCrud.apenas_pendentes = true;\nif (parsed.data_inicio) payloadCrud.data_inicio = parsed.data_inicio;\nif (parsed.data_fim) payloadCrud.data_fim = parsed.data_fim;\nif (parsed.texto) payloadCrud.texto = parsed.texto;\nif (parsed.busca) payloadCrud.busca = parsed.busca;\nif (parsed.novo_texto) payloadCrud.novo_texto = parsed.novo_texto;\nif (typeof parsed.concluido === 'boolean') payloadCrud.concluido = parsed.concluido;\nif (parsed.status) payloadCrud.status = parsed.status;\nif (Array.isArray(parsed.dia_semana) && parsed.dia_semana.length) payloadCrud.dia_semana = parsed.dia_semana;\nif (parsed.hora) payloadCrud.hora = parsed.hora;\nif (parsed.prioridade) payloadCrud.prioridade = parsed.prioridade;\nif (parsed.data) payloadCrud.data = parsed.data;\n\nreturn [{\n  json: {\n    erro: false,\n    dominio: 'notion',\n    transcricao,\n    notion_body: payloadCrud,\n    intencao: payloadCrud,\n  }\n}];\n"
+        "jsCode": "\nconst req = $('Validar token e entrada').first().json;\nconst ctxPrompt = $('Montar requisicao multimodal').first().json;\nconst respGemini = $input.first().json || {};\n\nif (respGemini.error) {\n  const rawErr = String(respGemini.error?.message || JSON.stringify(respGemini.error));\n  const isOverload = /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand/i.test(rawErr);\n  const friendly = isOverload\n    ? 'Os servidores do Google Gemini estão com pico de demanda neste instante (503/429). Aguarde alguns segundos e tente novamente.'\n    : `Erro na API do Gemini: ${rawErr.slice(0, 220)}`;\n  return [{ json: { erro: true, status_code: Number(respGemini.error?.code || 503), mensagem: friendly } }];\n}\n\nconst rawText = ((respGemini.candidates?.[0]?.content?.parts || [])\n  .filter(p => !p.thought)\n  .map(p => p.text || '')\n  .join('') || '{}').trim();\n\nfunction norm(s) {\n  return String(s || '')\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .toLowerCase()\n    .trim();\n}\n\nlet parsed = {};\ntry {\n  parsed = JSON.parse(rawText);\n} catch (e) {\n  const m = rawText.match(/\\{[\\s\\S]*\\}/);\n  if (m) {\n    try { parsed = JSON.parse(m[0]); } catch (e2) {}\n  }\n}\n\nconst transcricao = String(parsed.transcricao || req.texto_input || '').trim();\nif (!transcricao) {\n  return [{ json: { erro: true, status_code: 400, mensagem: 'Não foi possível compreender o áudio enviado. Tente falar mais perto do microfone.' } }];\n}\n\nconst nCmd = norm(transcricao);\nconst dominio = ['notion', 'pessoas', 'obsidian', 'conversa'].includes(norm(parsed.dominio)) ? norm(parsed.dominio) : 'notion';\nlet acao = norm(parsed.acao || 'ler');\n\n// Trava de segurança: perfil \"casa\" (futuros painéis/dispositivos) não pode apagar dados pessoais\nif (acao === 'apagar' && req.sessao.perfil === 'casa') {\n  return [{ json: { erro: true, status_code: 403, mensagem: 'Perfil \"casa\" não tem permissão para apagar itens pessoais.' } }];\n}\n\n// Trava de segurança: exige verbo explícito de exclusão na fala/texto do usuário\nif ((dominio === 'notion' || dominio === 'pessoas') && acao === 'apagar' && !/(apag|remov|exclu|delet|tirar|arquiv)/.test(nCmd)) {\n  return [{\n    json: {\n      erro: true,\n      status_code: 400,\n      mensagem: `Trava de segurança: entendi \"${transcricao}\", mas nenhuma exclusão é executada sem verbo explícito (apagar/remover/excluir).`\n    }\n  }];\n}\n\nif (dominio === 'pessoas') {\n  let acaoPessoas = 'consultar';\n  if (['registrar', 'criar', 'adicionar', 'salvar', 'atualizar', 'editar'].includes(acao)) acaoPessoas = 'registrar';\n  else if (acao === 'listar') acaoPessoas = 'listar';\n  else if (acao === 'apagar') acaoPessoas = 'apagar';\n\n  const bodyPessoas = {\n    acao: acaoPessoas,\n    origem: `web-${req.sessao.usuario}`,\n    nome: String(parsed.pessoa_nome || (acaoPessoas === 'registrar' ? (parsed.texto || '') : '') || '').trim(),\n    busca: String(parsed.busca || parsed.pessoa_nome || '').trim(),\n    relacao: String(parsed.relacao || '').trim(),\n    categoria: String(parsed.categoria || '').trim(),\n    vinculado_a: String(parsed.vinculado_a || '').trim(),\n    apelidos: Array.isArray(parsed.apelidos) ? parsed.apelidos : [],\n    aniversario: String(parsed.aniversario || '').trim(),\n    telefone: String(parsed.telefone || '').trim(),\n    observacao: String(parsed.observacao || '').trim(),\n  };\n\n  return [{\n    json: {\n      erro: false,\n      dominio: 'pessoas',\n      transcricao,\n      pessoas_body: bodyPessoas,\n      intencao: bodyPessoas,\n    }\n  }];\n}\n\nif (dominio === 'conversa') {\n  return [{\n    json: {\n      erro: false,\n      dominio: 'conversa',\n      transcricao,\n      resposta_pronta: String(parsed.resposta_direta || 'Pronto! Como posso ajudar?').trim(),\n      intencao: parsed,\n    }\n  }];\n}\n\nif (dominio === 'obsidian') {\n  const notaLimpa = String(parsed.nota_obsidian || 'preferencias')\n    .replace(/\\.md$/i, '')\n    .replace(/^\\/+/, '')\n    .replace(/^ata\\//i, '')\n    .trim() || 'preferencias';\n\n  // Se for preferencias e o Gemini já formulou resposta_direta com base na nota carregada, evita 2ª chamada\n  if (norm(notaLimpa) === 'preferencias' && parsed.resposta_direta && String(parsed.resposta_direta).trim().length > 5) {\n    return [{\n      json: {\n        erro: false,\n        dominio: 'conversa',\n        dominio_exibicao: 'obsidian',\n        transcricao,\n        resposta_pronta: String(parsed.resposta_direta).trim(),\n        intencao: parsed,\n      }\n    }];\n  }\n\n  return [{\n    json: {\n      erro: false,\n      dominio: 'obsidian',\n      transcricao,\n      obsidian_body: {\n        nota: notaLimpa,\n        pergunta: transcricao,\n        origem: `web-${req.sessao.usuario}`,\n      },\n      intencao: parsed,\n    }\n  }];\n}\n\n// Dominio = notion\nconst payloadCrud = {\n  acao: ['ler', 'criar', 'editar', 'apagar', 'mapear'].includes(acao) ? acao : 'ler',\n  origem: `web-${req.sessao.usuario}`,\n  alvo: parsed.alvo || 'CALENDÁRIO (ROTINA)',\n};\nif (parsed.secao) payloadCrud.secao = parsed.secao;\nif (parsed.fora_da_rotina === true) payloadCrud.fora_da_rotina = true;\nif (parsed.apenas_rotina === true) payloadCrud.apenas_rotina = true;\nif (parsed.incluir_rotina_e_eventos === true) payloadCrud.incluir_rotina_e_eventos = true;\nif (parsed.apenas_pendentes === true) payloadCrud.apenas_pendentes = true;\nif (parsed.data_inicio) payloadCrud.data_inicio = parsed.data_inicio;\nif (parsed.data_fim) payloadCrud.data_fim = parsed.data_fim;\nif (parsed.texto) payloadCrud.texto = parsed.texto;\nif (parsed.busca) payloadCrud.busca = parsed.busca;\nif (parsed.novo_texto) payloadCrud.novo_texto = parsed.novo_texto;\nif (typeof parsed.concluido === 'boolean') payloadCrud.concluido = parsed.concluido;\nif (parsed.status) payloadCrud.status = parsed.status;\nif (Array.isArray(parsed.dia_semana) && parsed.dia_semana.length) payloadCrud.dia_semana = parsed.dia_semana;\nif (parsed.hora) payloadCrud.hora = parsed.hora;\nif (parsed.prioridade) payloadCrud.prioridade = parsed.prioridade;\nif (parsed.data) payloadCrud.data = parsed.data;\n\nreturn [{\n  json: {\n    erro: false,\n    dominio: 'notion',\n    transcricao,\n    notion_body: payloadCrud,\n    intencao: payloadCrud,\n  }\n}];\n"
       }
     },
     {
-      "id": "19dcd5bf-5b91-4b14-844d-b6c07eaf9fc9",
+      "id": "6ed8d4a8-6799-442c-b5d3-bf5352b66b03",
       "name": "Erro no roteamento?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -381,7 +381,7 @@
           },
           "conditions": [
             {
-              "id": "fcd7039e-9a34-4bae-878f-15b28b8e40e5",
+              "id": "ec7e67c6-65d1-4510-9aee-0c1df560b32b",
               "leftValue": "={{ Boolean($json.erro) }}",
               "rightValue": "",
               "operator": {
@@ -397,7 +397,7 @@
       }
     },
     {
-      "id": "fca7004b-755a-48a4-83ef-19d3a30aba75",
+      "id": "834f19e8-a46d-4518-9223-be50ee9634f6",
       "name": "Responder erro roteamento",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -414,7 +414,7 @@
       }
     },
     {
-      "id": "5268dec7-1b78-4440-abb8-ba266d9540c1",
+      "id": "b81776e8-163a-4d0a-a834-02c7cbd5359f",
       "name": "Eh Notion?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -432,7 +432,7 @@
           },
           "conditions": [
             {
-              "id": "90db6583-69c0-4463-95a9-e2e516b433e0",
+              "id": "1828dfaf-ad27-43de-a8f7-cd8232b1ab70",
               "leftValue": "={{ $json.dominio === 'notion' }}",
               "rightValue": "",
               "operator": {
@@ -448,13 +448,13 @@
       }
     },
     {
-      "id": "c4b12faa-9794-49ab-894d-9e5a6ac736e6",
+      "id": "38c30bdb-bed0-40ac-8c0b-fd321db1f5c0",
       "name": "Chamar Motor Notion",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
         3300,
-        -20
+        -60
       ],
       "onError": "continueRegularOutput",
       "parameters": {
@@ -469,13 +469,13 @@
       }
     },
     {
-      "id": "2697c49e-c369-46e5-824a-775a47357d1f",
-      "name": "Eh Obsidian?",
+      "id": "dc887d7f-ca3a-458e-b863-6b4d3ce5c692",
+      "name": "Eh Pessoas?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
         3300,
-        160
+        100
       ],
       "parameters": {
         "conditions": {
@@ -487,7 +487,62 @@
           },
           "conditions": [
             {
-              "id": "f30acc25-5484-4b76-9af3-7f1b4d0a5438",
+              "id": "c6e36319-5bce-4495-8ddd-2c53edb51f43",
+              "leftValue": "={{ $json.dominio === 'pessoas' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d7859688-58f9-4915-9a4f-5867e5841354",
+      "name": "Chamar Motor Pessoas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        40
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5678/webhook/ata/pessoas",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.pessoas_body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "e14ba5ad-9269-4513-9b40-243712b4043f",
+      "name": "Eh Obsidian?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3520,
+        220
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "31146e92-797e-4dad-9186-1ce4a0da0a3e",
               "leftValue": "={{ $json.dominio === 'obsidian' }}",
               "rightValue": "",
               "operator": {
@@ -503,7 +558,7 @@
       }
     },
     {
-      "id": "7dbce181-86ef-4e22-8aa1-7b60306e7993",
+      "id": "facbe2e1-1f1c-42e0-a412-6716905ced36",
       "name": "Chamar Fluxo Obsidian",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -524,7 +579,7 @@
       }
     },
     {
-      "id": "8dcce4fa-4a6c-407b-acda-0190ba74a861",
+      "id": "87a781f7-49f1-4044-b2c6-bacbd743c385",
       "name": "Preparar resposta",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -533,11 +588,11 @@
         60
       ],
       "parameters": {
-        "jsCode": "\nconst req = $('Validar token e entrada').first().json;\nconst ctxPrompt = $('Montar requisicao multimodal').first().json;\nconst rota = $('Rotear intencao').first().json;\nconst resultadoFerramenta = $input.first().json || {};\n\nif (rota.dominio === 'conversa') {\n  return [{\n    json: {\n      precisa_sintese_gemini: false,\n      resposta_texto: rota.resposta_pronta,\n      dados_execucao: null,\n    }\n  }];\n}\n\nif (rota.dominio === 'obsidian') {\n  const respObs = resultadoFerramenta.ok\n    ? String(resultadoFerramenta.resposta || 'Nota consultada.')\n    : String(resultadoFerramenta.erro || 'Não foi possível ler a nota solicitada.');\n  return [{\n    json: {\n      precisa_sintese_gemini: false,\n      resposta_texto: respObs,\n      dados_execucao: resultadoFerramenta,\n    }\n  }];\n}\n\n// Dominio = notion\nif (!resultadoFerramenta.ok) {\n  return [{\n    json: {\n      precisa_sintese_gemini: false,\n      resposta_texto: `Não consegui concluir no Notion: ${resultadoFerramenta.erro || 'erro desconhecido.'}`,\n      dados_execucao: resultadoFerramenta,\n    }\n  }];\n}\n\nconst promptSintese = `Você é o ATA (Assistente de Trabalho Autônomo) falando com ${req.sessao.nome}.\nResponda em português do Brasil de forma direta, natural e sem enrolação (ideal para ser lida e também falada em voz alta, evitando excesso de símbolos markdown pesados).\nBaseie-se EXCLUSIVAMENTE nos dados reais retornados do Notion abaixo. Não invente tarefas ou datas.\nData de hoje: ${ctxPrompt.data_hoje}.\n\nPreferências:\n${ctxPrompt.preferencias.slice(0, 400)}\n\nPedido do usuário:\n${rota.transcricao}\n\nResultado do Notion:\n${JSON.stringify(resultadoFerramenta, null, 2).slice(0, 12000)}`;\n\nreturn [{\n  json: {\n    precisa_sintese_gemini: true,\n    modelo_gemini: req.modelo_gemini,\n    prompt_sintese: promptSintese,\n    dados_execucao: resultadoFerramenta,\n  }\n}];\n"
+        "jsCode": "\nconst req = $('Validar token e entrada').first().json;\nconst ctxPrompt = $('Montar requisicao multimodal').first().json;\nconst rota = $('Rotear intencao').first().json;\nconst resultadoFerramenta = $input.first().json || {};\n\nif (rota.dominio === 'conversa') {\n  return [{\n    json: {\n      precisa_sintese_gemini: false,\n      resposta_texto: rota.resposta_pronta,\n      dados_execucao: null,\n    }\n  }];\n}\n\nfunction extrairErroFerramenta(res) {\n  if (!res) return 'sem resposta do módulo interno.';\n  if (typeof res.erro === 'string' && res.erro.trim()) return res.erro.trim();\n  const rawMsg = String(res.error?.message || res.message || '').trim();\n  if (rawMsg) {\n    let jsonPart = rawMsg.replace(/^[0-9]{3}\\s*-\\s*/, '').trim();\n    if ((jsonPart.startsWith('\"') && jsonPart.endsWith('\"')) || (jsonPart.startsWith(\"'\") && jsonPart.endsWith(\"'\"))) {\n      try { jsonPart = JSON.parse(jsonPart); } catch (e) {}\n    }\n    try {\n      const parsedErr = typeof jsonPart === 'string' ? JSON.parse(jsonPart) : jsonPart;\n      if (parsedErr?.erro) return String(parsedErr.erro);\n      if (parsedErr?.message) return String(parsedErr.message);\n    } catch (e) {\n      const m = String(jsonPart).match(/\\{[\\s\\S]*\\}/);\n      if (m) {\n        try {\n          const p2 = JSON.parse(m[0]);\n          if (p2?.erro) return String(p2.erro);\n        } catch (e2) {}\n      }\n    }\n    return rawMsg;\n  }\n  return 'não foi possível identificar o motivo da falha.';\n}\n\nif (rota.dominio === 'obsidian') {\n  if (resultadoFerramenta.error || !resultadoFerramenta.ok) {\n    const motivoObs = extrairErroFerramenta(resultadoFerramenta);\n    return [{\n      json: {\n        precisa_sintese_gemini: true,\n        modelo_gemini: req.modelo_gemini,\n        prompt_sintese: `Você é o ATA falando com ${req.sessao.nome}. O usuário pediu: ${JSON.stringify(rota.transcricao)}. O módulo do Obsidian informou: \"${motivoObs}\". Explique de forma natural e direta em português o que houve e peça o dado que faltou, se aplicável.`,\n        dados_execucao: { ok: false, erro: motivoObs },\n      }\n    }];\n  }\n  return [{\n    json: {\n      precisa_sintese_gemini: false,\n      resposta_texto: String(resultadoFerramenta.resposta || 'Nota consultada.'),\n      dados_execucao: resultadoFerramenta,\n    }\n  }];\n}\n\n// Dominio = notion ou pessoas\nconst emAndamento = Array.isArray(req.historico_conversa) && req.historico_conversa.length > 0;\nconst instrucaoContinuidade = emAndamento\n  ? 'A conversa já está em andamento: vá direto à resposta sem repetir cumprimentos iniciais (como \"Fala, Davidson\" ou \"Olá\") a cada mensagem.'\n  : '';\nconst nomeFonte = rota.dominio === 'pessoas' ? 'Memória de Pessoas (Obsidian)' : 'Notion';\nif (resultadoFerramenta.error || !resultadoFerramenta.ok) {\n  const motivoReal = extrairErroFerramenta(resultadoFerramenta);\n  const promptErroAmigavel = `Você é o ATA (Assistente de Trabalho Autônomo) falando com ${req.sessao.nome}.\n${instrucaoContinuidade}\nO usuário pediu: ${JSON.stringify(rota.transcricao)}\nAo tentar executar em ${nomeFonte}, o sistema retornou este aviso/pendência conhecida: \"${motivoReal}\"\n\nExplique em português do Brasil de forma direta, natural e prestativa o motivo e peça ao usuário exatamente a informação que faltou para você concluir a ação (por exemplo, a quem o dado se refere). Sem enrolação e sem termos técnicos de código.`;\n\n  return [{\n    json: {\n      precisa_sintese_gemini: true,\n      modelo_gemini: req.modelo_gemini,\n      prompt_sintese: promptErroAmigavel,\n      dados_execucao: { ok: false, erro: motivoReal },\n    }\n  }];\n}\n\nconst promptSintese = `Você é o ATA (Assistente de Trabalho Autônomo) falando com ${req.sessao.nome}.\nResponda em português do Brasil de forma direta, natural e sem enrolação (ideal para ser lida e também falada em voz alta, evitando excesso de símbolos markdown pesados ou colchetes duplos de wikilinks).\n${instrucaoContinuidade}\nBaseie-se EXCLUSIVAMENTE nos dados reais retornados de ${nomeFonte} abaixo. Não invente informações.\nData de hoje: ${ctxPrompt.data_hoje}.\n\nPreferências:\n${ctxPrompt.preferencias.slice(0, 400)}\n\nPedido do usuário:\n${rota.transcricao}\n\nResultado de ${nomeFonte}:\n${JSON.stringify(resultadoFerramenta, null, 2).slice(0, 12000)}`;\n\nreturn [{\n  json: {\n    precisa_sintese_gemini: true,\n    modelo_gemini: req.modelo_gemini,\n    prompt_sintese: promptSintese,\n    dados_execucao: resultadoFerramenta,\n  }\n}];\n"
       }
     },
     {
-      "id": "7633c1cf-558b-41f9-9920-94e29a535e7a",
+      "id": "c99c13d9-e13a-43e0-a473-fc9e269b22f0",
       "name": "Precisa sintese Gemini?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -555,7 +610,7 @@
           },
           "conditions": [
             {
-              "id": "2024c0f7-f364-4b5c-af75-030bf116833f",
+              "id": "c337e413-0148-402c-bcf1-8f7a67412b52",
               "leftValue": "={{ Boolean($json.precisa_sintese_gemini) }}",
               "rightValue": "",
               "operator": {
@@ -571,7 +626,7 @@
       }
     },
     {
-      "id": "e66ad11e-6899-40d0-8b0a-78b5b723a458",
+      "id": "82ec4a07-8f9d-40d7-b534-89e2cbcd162a",
       "name": "Sintetizar com Gemini",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -604,7 +659,7 @@
       }
     },
     {
-      "id": "c6bd72b5-6286-43d8-a208-6c0144c5de5b",
+      "id": "8be35caa-a7e7-42df-af47-f1802c539ff5",
       "name": "Sintese primaria falhou?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -622,7 +677,7 @@
           },
           "conditions": [
             {
-              "id": "6c8fc3df-2c26-4fe2-ba28-18dfa99a080f",
+              "id": "3118c0e3-bf51-4064-bd5f-5fe4e70866e9",
               "leftValue": "={{ Boolean($json.error) }}",
               "rightValue": "",
               "operator": {
@@ -638,7 +693,7 @@
       }
     },
     {
-      "id": "b601107e-1b61-446b-a1b9-9300b38626e5",
+      "id": "493b5bb8-d140-4f69-8726-a24591dd1c36",
       "name": "Sintetizar Fallback Gemini",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -671,7 +726,7 @@
       }
     },
     {
-      "id": "907121fb-9dd4-417c-add8-dbe991523dcf",
+      "id": "cf38eee6-71d0-481a-8089-9c6de327ff3a",
       "name": "Consolidar texto e log",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -680,11 +735,11 @@
         60
       ],
       "parameters": {
-        "jsCode": "\nconst req = $('Validar token e entrada').first().json;\nconst rota = $('Rotear intencao').first().json;\nconst prep = $('Preparar resposta').first().json;\n\nlet respostaTexto = prep.resposta_texto || '';\nif (prep.precisa_sintese_gemini) {\n  const gemResp = $input.first().json || {};\n  respostaTexto = ((gemResp.candidates?.[0]?.content?.parts || [])\n    .filter(p => !p.thought)\n    .map(p => p.text || '')\n    .join('') || '').trim() || 'Operação concluída com sucesso.';\n}\n\nconst agoraSp = $now.setZone('America/Sao_Paulo');\nconst dataHoje = agoraSp.toFormat('yyyy-MM-dd');\nconst hora = agoraSp.toFormat('HH:mm:ss');\n\nconst registro = `\\n## ${hora} - ATA Web (${req.sessao.usuario} | ${req.canal})\\n- **Domínio:** ${rota.dominio}\\n- **Entrada:** ${rota.transcricao}\\n- **Resposta:**\\n\\n${respostaTexto}\\n`;\n\nconst ttsTextoLimpo = respostaTexto.replace(/[*_`#]/g, '').replace(/\\s+\\n/g, '\\n').trim();\n\nreturn [{\n  json: {\n    precisa_tts_ia: Boolean(req.voz_ia && ttsTextoLimpo),\n    modelo_tts: req.modelo_tts,\n    tts_texto: ttsTextoLimpo.slice(0, 1200),\n    resposta_texto: respostaTexto,\n    arquivo_historico: `/obsidian/ATA/Historico/${dataHoje}.md`,\n    registro,\n    payload_base: {\n      ok: true,\n      usuario: req.sessao.usuario,\n      canal: req.canal,\n      dominio: rota.dominio_exibicao || rota.dominio,\n      transcricao: rota.transcricao,\n      resposta: respostaTexto,\n      intencao: rota.intencao,\n      dados: prep.dados_execucao,\n    }\n  }\n}];\n"
+        "jsCode": "\nconst req = $('Validar token e entrada').first().json;\nconst rota = $('Rotear intencao').first().json;\nconst prep = $('Preparar resposta').first().json;\n\nlet respostaTexto = prep.resposta_texto || '';\nif (prep.precisa_sintese_gemini) {\n  const gemResp = $input.first().json || {};\n  respostaTexto = ((gemResp.candidates?.[0]?.content?.parts || [])\n    .filter(p => !p.thought)\n    .map(p => p.text || '')\n    .join('') || '').trim() || 'Operação concluída com sucesso.';\n}\n\nconst agoraSp = $now.setZone('America/Sao_Paulo');\nconst dataHoje = agoraSp.toFormat('yyyy-MM-dd');\nconst hora = agoraSp.toFormat('HH:mm:ss');\n\nconst registro = `\\n## ${hora} - ATA Web (${req.sessao.usuario} | ${req.canal})\\n- **Domínio:** ${rota.dominio}\\n- **Entrada:** ${rota.transcricao}\\n- **Resposta:**\\n\\n${respostaTexto}\\n`;\n\nconst ttsTextoLimpo = respostaTexto.replace(/\\[\\[|\\]\\]/g, '').replace(/[*_`#]/g, '').replace(/\\s+\\n/g, '\\n').trim();\n\nreturn [{\n  json: {\n    precisa_tts_ia: Boolean(req.voz_ia && ttsTextoLimpo),\n    modelo_tts: req.modelo_tts,\n    tts_texto: ttsTextoLimpo.slice(0, 1200),\n    resposta_texto: respostaTexto,\n    arquivo_historico: `/obsidian/ATA/Historico/${dataHoje}.md`,\n    registro,\n    payload_base: {\n      ok: true,\n      usuario: req.sessao.usuario,\n      canal: req.canal,\n      dominio: rota.dominio_exibicao || rota.dominio,\n      transcricao: rota.transcricao,\n      resposta: respostaTexto,\n      intencao: rota.intencao,\n      dados: prep.dados_execucao,\n    }\n  }\n}];\n"
       }
     },
     {
-      "id": "6920d6f6-9630-4252-8405-c283382dbc40",
+      "id": "4ffd7011-bc69-4aa6-a825-e21c890ab212",
       "name": "Precisa Voz IA?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -702,7 +757,7 @@
           },
           "conditions": [
             {
-              "id": "ff2b6f40-a3fd-48c6-a5cd-dfb1109c06ee",
+              "id": "f3da60e0-3cbd-4cd2-8fe7-4f5b995061f0",
               "leftValue": "={{ Boolean($json.precisa_tts_ia) }}",
               "rightValue": "",
               "operator": {
@@ -718,7 +773,7 @@
       }
     },
     {
-      "id": "73a6b7a6-2e43-45dd-aac6-136c5f6ea540",
+      "id": "d9b77e47-d84a-4f05-bccb-1d2a21d40e52",
       "name": "Gerar Audio TTS Gemini",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -751,7 +806,7 @@
       }
     },
     {
-      "id": "c63859ce-3789-49bb-91fb-9804d0315003",
+      "id": "20890015-b48d-4d3b-bf78-aadd7e76828e",
       "name": "Montar payload final",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -764,7 +819,7 @@
       }
     },
     {
-      "id": "faff7f9a-22ea-43aa-b004-2fbe388a9fd8",
+      "id": "ed06f603-ae27-43a5-9eb6-a34fc0cb67f9",
       "name": "Converter historico",
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,
@@ -780,7 +835,7 @@
       }
     },
     {
-      "id": "ee59a89f-8690-4e6a-9e4f-f1e95ed34ef7",
+      "id": "ab4d670f-07a4-45f0-9e1c-9d82a18889ff",
       "name": "Salvar no Historico",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
@@ -799,7 +854,7 @@
       }
     },
     {
-      "id": "32fb09e9-a5f9-4a57-a389-6f2a0174aeea",
+      "id": "d0733066-9a2c-4297-9e16-ea6165a88993",
       "name": "Responder PWA",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -1023,7 +1078,7 @@
         ],
         [
           {
-            "node": "Eh Obsidian?",
+            "node": "Eh Pessoas?",
             "type": "main",
             "index": 0
           }
@@ -1031,6 +1086,35 @@
       ]
     },
     "Chamar Motor Notion": {
+      "main": [
+        [
+          {
+            "node": "Preparar resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eh Pessoas?": {
+      "main": [
+        [
+          {
+            "node": "Chamar Motor Pessoas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Eh Obsidian?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chamar Motor Pessoas": {
       "main": [
         [
           {
