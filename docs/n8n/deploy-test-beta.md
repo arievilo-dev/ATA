@@ -1,62 +1,71 @@
-# Teste de Conexão n8n com Obsidian (Beta)
+# Teste de Conexão n8n + Obsidian + Ollama (Beta)
 
-Após fazer o deploy do n8n, acesse [http://localhost:5678](http://localhost:5678) e faça a configuração inicial.
-
-Nesse teste iremos conectar o n8n ao Obsidian para ler uma nota e reescrever ou sobrescrever a mesma.
+Fluxo pronto: `n8n/workflows/ata-ler-obsidian.json` (**ATA - Ler nota do Obsidian**).
 
 ---
 
-## 1. Configuração no Obsidian
-- No Obsidian, crie um novo vault (aqui chamaremos de **ATA**).
-- Crie uma nota chamada `preferencias.md` dentro desse vault.
+## 1. Pré-requisitos
+- Stack rodando: `docker compose up -d`
+- Conta owner criada no n8n (http://IP_LOCAL:5678)
+- A nota `preferencias.md` já é criada automaticamente pelo `vault-init` (a partir de `vault-template/ATA/`)
 
----
+## 2. Importar o fluxo
+```bash
+docker exec n8n n8n import:workflow --input=/workflows/ata-ler-obsidian.json
+```
+Recarregue o n8n no navegador: o workflow aparece na lista. Reimportar o mesmo arquivo atualiza o workflow (o `id` é fixo).
 
-## 2. Passo a Passo no n8n
+## 3. O que o fluxo faz
 
-### Passo 1: Gatilho e Leitura Inicial
-- **Nó 1 (Gatilho):** `On clicking 'Execute'` *(Manual Trigger)*
-- **Nó 2 (Leitura):** `Read/Write Files from Disk`
-  - **Operation:** `Read File(s) from Disk`
-  - **File Path:** `/obsidian/ATA/preferencias.md` *(ajuste "ATA" para o nome do seu vault, se for diferente)*
+```mermaid
+flowchart LR
+  W["Webhook POST /webhook/ata"] --> N[Normalizar entrada]
+  M[Teste manual] --> T[Entrada de teste] --> N
+  N --> R["Ler /obsidian/ATA/nota.md"] --> E{Nota existe?}
+  E -- sim --> X[Extrair texto] --> P[Montar prompt] --> O["Ollama /api/generate"]
+  O --> H[Montar registro] --> C[Converter registro] --> S["Append em Historico/AAAA-MM-DD.md"] --> J[Responder JSON]
+  E -- não --> F[Responder 404]
+```
 
----
+| Nó | Função |
+| :--- | :--- |
+| Webhook / Teste manual | Entrada: `nota` (sem `.md`) e `pergunta` |
+| Normalizar entrada | Define padrões e remove `..` e `/` inicial do nome da nota |
+| Ler nota do Obsidian | `Read/Write Files from Disk` em `/obsidian/ATA/<nota>.md` |
+| Perguntar ao Ollama | `HTTP Request` para `http://ollama:11434/api/generate` (rede interna do Docker, sem credenciais) |
+| Salvar no Historico | Adiciona (append) o registro no arquivo diário do histórico |
 
-### Passo 2: Extrair o Texto Puro
-- **Nó:** `Extract from File`
-  - **Operation:** `Extract From Text File`
-  - **Input Binary Field:** `data`
-  - **Destination Output Field:** `data`
-  - *(Transforma o arquivo físico em uma string de texto legível para o sistema)*
+## 4. Testes
 
----
+### 4.1 Pelo editor (sem ativar)
+Abra o workflow e clique em **Execute workflow**: usa o nó **Teste manual** com a nota `preferencias`.
+Os nós de resposta ao webhook são ignorados nesse modo.
 
-### Passo 3: Editar / Somar o Texto (Nó Set)
-- **Nó:** `Edit Fields (Set)`
-  - Clique em **Add Field**:
-    - **Name:** `texto_atualizado`
-    - **Type:** `String`
-    - **Value:** Mude de *"Fixed"* para *"Expression"* e insira:
-      ```javascript
-      {{ $json.data }}
+### 4.2 Pela rede (webhook de teste)
+No editor, clique em **Execute workflow** com o Webhook selecionado (ele fica "escutando") e rode:
+```bash
+curl -X POST http://IP_LOCAL:5678/webhook-test/ata \
+  -H 'Content-Type: application/json' \
+  -d '{"nota":"preferencias","pergunta":"Qual é a minha ferramenta de calendário oficial?"}'
+```
 
-      * Agente conectado com sucesso ao Cérebro!
-      ```
-  - *(Pega o texto original lido no passo 2 e junta com a nova frase de teste)*
+### 4.3 Produção (workflow ativo)
+Ative o workflow (**Publish/Activate**) e use `/webhook/ata`:
+```bash
+curl -X POST http://IP_LOCAL:5678/webhook/ata \
+  -H 'Content-Type: application/json' \
+  -d '{"nota":"preferencias","pergunta":"Qual é o tom de voz do agente?"}'
+```
+Resposta esperada:
+```json
+{ "ok": true, "nota": "preferencias", "pergunta": "...", "resposta": "...", "historico": "ATA/Historico/2026-12-05.md" }
+```
 
----
+### 4.4 Nota inexistente
+```bash
+curl -i -X POST http://IP_LOCAL:5678/webhook/ata \
+  -H 'Content-Type: application/json' -d '{"nota":"nao-existe"}'
+```
+Esperado: `HTTP 404` com `{"ok":false,"erro":"Nota não encontrada: ATA/nao-existe.md"}`.
 
-### Passo 4: Empacotar de Volta para Arquivo
-- **Nó:** `Convert to File`
-  - **Ação:** `Convert to text file`
-  - **Text:** Mude para *"Expression"* e insira: `{{ $json.texto_atualizado }}`
-  - **Destination Field Name:** `data`
-  - *(Transforma o texto modificado no formato de arquivo virtual exigido pelo n8n)*
-
----
-
-### Passo 5: Salvar / Sobrescrever no Disco
-- **Nó:** `Read/Write Files from Disk`
-  - **Operation:** `Write File to Disk`
-  - **File Path:** `/obsidian/ATA/preferencias.md` *(o mesmo caminho da leitura)*
-  - **Input Binary Field:** `data`
+> Com 2 CPUs e sem GPU, a primeira chamada demora mais (o modelo é carregado na memória). Depois disso, ele fica carregado por 30 min (`OLLAMA_KEEP_ALIVE`).

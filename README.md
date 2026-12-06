@@ -1,48 +1,89 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
 ## Ferramentas
-- docker (Objetivo: Mater tudo rodando no windows de forma isolada)
-- ollama (Objetivo: rodar LLM)
-- obsidian (Objetivo: Ter uma base de conhecimento)
-- n8n (Objetivo: Orquestrar tudo)
+- **docker**: mantém tudo rodando isolado no servidor Linux
+- **ollama**: roda o LLM local (`llama3.2:1b`, leve para CPU)
+- **obsidian**: base de conhecimento e memória/histórico do ATA
+- **n8n**: orquestra tudo (recebe pedidos, lê o Obsidian, consulta o Ollama, grava o histórico)
 
-Obs. A ordem do deploy deve ser seguida conforme abaixo, pois um depende do outro, principalmente o n8n que precisa ser feito o deploy linkado ao obsidian para poder acessar a base de conhecimento, e o ollama que precisa estar rodando para o n8n poder se comunicar com ele.
-
-## Deploy Rápido (Recomendado)
-
-### Opção de Deploy via Docker Compose
-```bash
-docker-compose up -d
+```mermaid
+flowchart LR
+  U["Você (app/site/curl)"] -->|webhook| N[n8n]
+  N -->|lê notas| V[("Vault ATA")]
+  N -->|pergunta| O[Ollama]
+  N -->|grava histórico| V
+  B["Obsidian (navegador)"] --- V
 ```
 
-### stop/continue via Docker Compose
+## Deploy
+
 ```bash
-# Pra parar
-docker-compose stop
-# Pra continuar
-docker-compose start
+docker compose up -d
 ```
 
-## OBS: Na primeira vez que você for rodar o docker:
-- O modelo `llama3.1:8b` será baixado automaticamente pelo container do Ollama.
-- Caso queira conferir o download acesse seu navegador: http://localhost:11434/api/tags ou:
+Ordem de inicialização (automática, via `depends_on`):
+1. `vault-init` cria a estrutura inicial do vault a partir de `vault-template/` (não sobrescreve notas existentes) e sai.
+2. `ollama` e `obsidian` sobem.
+3. `n8n` sobe por último.
+
+### Parar e continuar
 ```bash
-docker logs -f ollama
+docker compose stop    # para
+docker compose start   # continua
 ```
-- Faça o login/configuração inicial no Obsidian.
-- Faça o login/configuração inicial no n8n.
+
+## Na primeira vez
+- O modelo `llama3.2:1b` é baixado automaticamente pelo Ollama. Para acompanhar:
+  ```bash
+  docker logs -f ollama
+  ```
+  ou acesse http://localhost:11434/api/tags
+- **n8n**: acesse e crie a conta de dono (owner).
+- **Obsidian**: acesse, clique em **"Open folder as vault"** e escolha `/config/ATA`.
+- **Importar o fluxo do n8n** (ver abaixo).
 
 ## Acessos
-- Ollama: http://localhost:11434
-- Obsidian: http://localhost:3000
-- n8n: http://localhost:5678
 
-Caso queira acessar pelo celular você vai descobrir seu IP_LOCAL e fazer o acesso por ele.
+| Serviço | No servidor | Na rede local (`IP_LOCAL` do `.env`) |
+| :--- | :--- | :--- |
+| n8n | http://localhost:5678 | http://IP_LOCAL:5678 |
+| Obsidian | http://localhost:3000 | **https**://IP_LOCAL:3001 (aceite o certificado autoassinado) |
+| Ollama (API) | http://localhost:11434 | http://IP_LOCAL:11434 |
 
-No arquivo .env você pode configurar o IP_LOCAL.
-- Ollama: [IP_LOCAL]:11434
-- Obsidian: [IP_LOCAL]:3000
-- Obsidian mobile: [IP_LOCAL]:3001
-- n8n: [IP_LOCAL]:5678
+> O Obsidian (imagem linuxserver) exige HTTPS para funcionar fora do `localhost`. Por isso, na rede local (PC ou celular), use a porta **3001** com `https://`.
 
-Obs. Lembre-se de liberar as portas na firewall do windows para que o acesso externo seja permitido, caso contrário não será possível acessar de outros dispositivos.
+Se o firewall estiver ativo, libere as portas `5678`, `3001` e `11434`.
+
+## Vault do ATA
+
+O vault fica no volume `ata_vault`, compartilhado entre os containers:
+- Obsidian: `/config/ATA`
+- n8n: `/obsidian/ATA`
+
+```
+ATA/
+├── preferencias.md   # preferências do usuário (contexto para a IA)
+├── Historico/        # gerado pelo n8n: um arquivo por dia (AAAA-MM-DD.md)
+└── Tarefas/          # reservado para as próximas fases
+```
+
+## Fluxos do n8n
+
+Os workflows ficam versionados em `n8n/workflows/` e são montados no container em `/workflows`.
+
+### Importar
+```bash
+docker exec n8n n8n import:workflow --input=/workflows/ata-ler-obsidian.json
+```
+Depois, abra o workflow no n8n e clique em **Publish/Activate** para ativar o webhook de produção.
+
+### `ATA - Ler nota do Obsidian`
+Recebe `{ nota, pergunta }`, lê `ATA/<nota>.md`, pergunta ao Ollama usando a nota como contexto, registra tudo em `ATA/Historico/AAAA-MM-DD.md` e devolve a resposta.
+
+```bash
+curl -X POST http://IP_LOCAL:5678/webhook/ata \
+  -H 'Content-Type: application/json' \
+  -d '{"nota":"preferencias","pergunta":"Qual é a minha ferramenta de calendário oficial?"}'
+```
+
+Detalhes e testes: [docs/n8n/deploy-test-beta.md](docs/n8n/deploy-test-beta.md)
