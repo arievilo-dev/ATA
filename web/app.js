@@ -149,6 +149,8 @@
           ? pcmBase64ToWavUrl(audioB64, rate)
           : `data:${audioMime || 'audio/wav'};base64,${audioB64}`;
         currentAudio = new Audio(wavUrl);
+        currentAudio.playbackRate = 1.25;
+        currentAudio.preservesPitch = true;
         currentAudio.play().catch(() => speakBrowserNative(text));
         return;
       } catch (_) {}
