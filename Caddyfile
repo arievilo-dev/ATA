@@ -7,6 +7,13 @@
 (ata_routes) {
 	encode gzip
 
+	header {
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
 	handle /api/auth/login {
 		rewrite * /webhook/ata/auth/login
 		reverse_proxy n8n:5678
@@ -34,7 +41,7 @@ https://{$IP_LOCAL}:8443, https://localhost:8443 {
 	import ata_routes
 }
 
-# Porta HTTP interna/local usada pelo Tailscale Funnel ou Cloudflare Tunnel (que já entregam HTTPS público)
+# Porta HTTP interna/local usada pelo Cloudflare Tunnel ou Tailscale Funnel (que já entregam HTTPS público)
 http://:8080 {
 	import ata_routes
 }
