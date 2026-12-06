@@ -1,6 +1,8 @@
 (() => {
   const SESSION_KEY = 'ata_session_v1';
   const PREFS_KEY = 'ata_ui_prefs_v1';
+  const HISTORY_KEY = 'ata_chat_history_v1';
+  const MAX_HISTORY_ITEMS = 8;
 
   const loginView = document.getElementById('login-view');
   const chatView = document.getElementById('chat-view');
@@ -31,6 +33,7 @@
 
   let session = loadSession();
   let prefs = loadPrefs();
+  let chatHistory = loadHistory();
   let busy = false;
   let currentAudio = null;
 
@@ -71,6 +74,28 @@
 
   function savePrefs() {
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  }
+
+  function loadHistory() {
+    try {
+      const h = JSON.parse(sessionStorage.getItem(HISTORY_KEY) || '[]');
+      return Array.isArray(h) ? h.slice(-MAX_HISTORY_ITEMS) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveHistory() {
+    chatHistory = chatHistory.slice(-MAX_HISTORY_ITEMS);
+    sessionStorage.setItem(HISTORY_KEY, JSON.stringify(chatHistory));
+  }
+
+  function clearConversationUiAndMemory() {
+    stopSpeaking();
+    chatHistory = [];
+    sessionStorage.removeItem(HISTORY_KEY);
+    messagesEl.querySelectorAll('.msg').forEach((el) => el.remove());
+    if (emptyState) emptyState.classList.remove('hidden');
   }
 
   function syncUiState() {
@@ -228,6 +253,7 @@
           audio_base64: audioBase64,
           audio_mime: audioMime,
           voz_ia: prefs.autoTts && prefs.voiceMode === 'ia',
+          historico_conversa: chatHistory.slice(-MAX_HISTORY_ITEMS),
         }),
       });
 
@@ -248,6 +274,7 @@
         return;
       }
 
+      const textoUsuarioFinal = data.transcricao || texto;
       if (userBodyEl && data.transcricao) {
         userBodyEl.textContent = data.transcricao;
       }
@@ -260,6 +287,14 @@
         audioB64: data.audio_resposta_base64,
         audioMime: data.audio_resposta_mime,
       });
+
+      if (textoUsuarioFinal) {
+        chatHistory.push({ role: 'user', text: textoUsuarioFinal });
+      }
+      if (data.resposta) {
+        chatHistory.push({ role: 'assistant', text: data.resposta, dominio: data.dominio || '' });
+      }
+      saveHistory();
 
       if (prefs.autoTts) {
         speakText(data.resposta, data.audio_resposta_base64, data.audio_resposta_mime);
@@ -313,13 +348,11 @@
 
   clearBtn.addEventListener('click', () => {
     if (busy) return;
-    stopSpeaking();
-    messagesEl.querySelectorAll('.msg').forEach((el) => el.remove());
-    if (emptyState) emptyState.classList.remove('hidden');
+    clearConversationUiAndMemory();
   });
 
   logoutBtn.addEventListener('click', () => {
-    stopSpeaking();
+    clearConversationUiAndMemory();
     saveSession(null);
     syncUiState();
   });
@@ -456,6 +489,14 @@
     discardRecording = false;
     if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
   });
+
+  // Restaurar mensagens da aba atual caso existam no sessionStorage
+  if (session && chatHistory.length > 0) {
+    for (const item of chatHistory) {
+      const domLabel = item.role === 'assistant' && item.dominio ? `ATA • ${String(item.dominio).toUpperCase()}` : undefined;
+      appendMessage({ role: item.role, text: item.text, metaLabel: domLabel });
+    }
+  }
 
   syncUiState();
 })();
