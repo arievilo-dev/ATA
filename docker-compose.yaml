@@ -1,13 +1,14 @@
 services:
-  ollama:
+  ollama: # desativado por padrão (consome muita RAM/CPU sem GPU). Para subir: docker compose --profile local-llm up -d
+    profiles: [ "local-llm" ]
     image: ollama/ollama
     container_name: ollama
     entrypoint: [ "/bin/sh", "-c", "ollama serve & sleep 3 && ollama pull llama3.2:1b && wait" ]
     ports:
       - "11434:11434"
     environment:
-      - OLLAMA_KEEP_ALIVE=30m # mantém o modelo carregado na memória por 30 min (evita recarregar a cada chamada)
-      - OLLAMA_MAX_LOADED_MODELS=1 # servidor com pouca RAM: apenas 1 modelo carregado por vez
+      - OLLAMA_KEEP_ALIVE=30m
+      - OLLAMA_MAX_LOADED_MODELS=1
     volumes:
       - ollama_data:/root/.ollama
     restart: unless-stopped
@@ -58,16 +59,18 @@ services:
       - WEBHOOK_URL=http://${IP_LOCAL}:5678/ # para permitir que o n8n seja acessado de outros dispositivos na mesma rede
       - GENERIC_TIMEZONE=America/Sao_Paulo
       - TZ=America/Sao_Paulo
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false # permite aos nós HTTP Request lerem chaves do .env (uso local)
+      - NOTION_API_KEY=${NOTION_API_KEY:-} # token da Internal Integration do Notion
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-} # chave da API do Google AI Studio (Gemini)
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite} # modelo leve padrão para transcrições e linguagem natural
     volumes:
       - n8n_data:/home/node/.n8n
       - ata_vault:/obsidian/ATA # n8n acessa apenas as notas do vault (não a home do Obsidian)
       - ./n8n/workflows:/workflows:ro # workflows versionados no git, para importar via CLI
     restart: unless-stopped
-    depends_on: # n8n só inicia depois que o ollama, o obsidian e o vault estiverem prontos
+    depends_on: # n8n só inicia depois que o obsidian e o vault estiverem prontos
       vault-init:
         condition: service_completed_successfully
-      ollama:
-        condition: service_started
       obsidian:
         condition: service_started
 
