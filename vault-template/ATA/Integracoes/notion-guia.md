@@ -13,9 +13,10 @@ Este documento explica **como o Notion do usuário é organizado**, **qual o obj
 
 Possui **duas estruturas diferentes** na mesma página:
 1. **Database `Hábitos Atômicos` (rotina recorrente e compromissos/eventos agendados):**
-   - Guarda **dois tipos de registros** diferenciados pelas colunas `Dia da Semana` e `Data`:
-     - **Hábitos da rotina semanal:** possuem `Dia da Semana` preenchido e `Data` vazia.
-     - **Eventos fora da rotina (compromissos pontuais agendados):** possuem `Data` preenchida (ex.: consultas, aniversários, faxina, provas, eventos) e `Dia da Semana` vazio.
+   - Guarda **dois tipos de registros** bem definidos:
+     - **Tarefas / Rotina semanal (Hábitos Atômicos):** possuem **`Dia da Semana` preenchido** (ex.: `Domingo`, `Segunda`...) e **`Data` vazia**. Quando o usuário perguntar o que tem da rotina "hoje" (ex.: hoje é Domingo), deve-se filtrar por `Dia da Semana = Domingo` (e `Data` vazia).
+     - **Eventos (compromissos pontuais):** possuem **`Data` preenchida** (ex.: `2026-12-06`, consultas, aniversários, faxina, provas) e **`Dia da Semana` vazio**.
+     - Se o usuário perguntar de forma geral **"o que tenho para fazer hoje"**, deve-se trazer **tanto** as Tarefas da rotina do dia da semana de hoje **quanto** os Eventos com `Data` de hoje.
    - **Propriedades:**
      - `Name` (*title*): nome da atividade/compromisso.
      - `Status` (*status*): `A fazer` (padrão), `Fazendo`, `+/-`, `Feito`, `Não feito`, `Desnecessário`.
