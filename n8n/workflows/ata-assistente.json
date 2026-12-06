@@ -246,7 +246,7 @@
         40
       ],
       "parameters": {
-        "jsCode": "\nconst req = $('Validar token e entrada').first().json;\nconst preferencias = String($('Extrair preferencias').first()?.json?.data || '');\nconst guia = String($input.first()?.json?.data || '');\n\nconst agoraSp = $now.setZone('America/Sao_Paulo');\nconst dataHoje = agoraSp.toFormat('yyyy-MM-dd');\nconst horaAgora = agoraSp.toFormat('HH:mm');\nconst dataMais7 = agoraSp.plus({ days: 7 }).toFormat('yyyy-MM-dd');\nconst diasPt = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];\nconst diaSemanaHoje = diasPt[agoraSp.weekday % 7];\n\nconst instrucaoEntrada = req.canal === 'voz'\n  ? 'O usuário enviou uma mensagem de VOZ em áudio. Primeiro transcreva fielmente em português no campo \"transcricao\" exatamente o que ele disse, e em seguida preencha os demais campos da ação.'\n  : `Pedido digitado pelo usuário: ${JSON.stringify(req.texto_input)} (repita este texto em \"transcricao\").`;\n\nconst histLinhas = (req.historico_conversa || []).map(m => `- ${m.role}: ${m.text}`).join('\\n');\nconst blocoHistorico = histLinhas\n  ? `Histórico recente desta conversa na tela (use para resolver referências como \"ela\", \"ele\", \"essa tarefa\", \"isso\" ou completar dados pedidos pelo ATA na mensagem anterior):\\n${histLinhas}\\n`\n  : 'Histórico recente desta conversa: (primeira mensagem da sessão)\\n';\n\nconst ctxConversa = req.contexto_conversa || {};\nconst blocoUltimaPessoa = ctxConversa.ultima_pessoa\n  ? `Última pessoa citada nesta conversa: ${JSON.stringify(ctxConversa.ultima_pessoa)}.`\n  : 'Última pessoa citada nesta conversa: (nenhuma)';\nconst pend = ctxConversa.pendencia;\nconst blocoPendencia = pend\n  ? `Pendência da mensagem anterior (ação que ficou incompleta por falta de dado): domínio \"${pend.dominio}\", ação \"${pend.acao}\", campos já informados ${JSON.stringify(pend.campos)}. Pergunta feita pelo ATA: ${JSON.stringify(pend.pergunta || '')}.`\n  : 'Pendência da mensagem anterior: (nenhuma)';\n\nconst regrasContexto = `Regras de contexto (OBRIGATÓRIAS):\n- Pronomes \"ela\", \"ele\", \"dela\", \"dele\", \"nela\", \"nele\", \"lhe\" referem-se à \"Última pessoa citada\" acima. Nesse caso preencha \"pessoa_nome\" com esse nome completo. Nunca pergunte \"de quem estamos falando?\" se houver uma última pessoa citada.\n- Um apelido que o usuário quer adicionar vai em \"apelidos\", NUNCA em \"pessoa_nome\".\n- Se existir pendência e a mensagem atual apenas responde à pergunta do ATA (ex.: \"minha esposa mesmo\", \"a Maria\", \"amanhã\"), devolva \"completa_pendencia\": true, repita o domínio e a ação da pendência e preencha só os campos novos. Caso contrário, \"completa_pendencia\": false.\n- Se faltar um dado para executar uma ação, NÃO use o domínio \"conversa\" para perguntar: devolva o domínio e a ação corretos com o campo vazio, que o sistema pergunta ao usuário.`;\n\nconst prompt = `Você é o cérebro orquestrador do ATA (Assistente de Trabalho Autônomo).\nUsuário autenticado: ${req.sessao.nome} (login: ${req.sessao.usuario}, perfil: ${req.sessao.perfil}).\nData/hora atual (America/Sao_Paulo): ${dataHoje} (${diaSemanaHoje}) às ${horaAgora}. Daqui a 7 dias: ${dataMais7}.\n\n${blocoHistorico}\n${blocoUltimaPessoa}\n${blocoPendencia}\n\n${regrasContexto}\n\n${instrucaoEntrada}\n\nDecida o \"dominio\" correto e retorne APENAS um JSON válido:\n1) \"dominio\": \"notion\" -> qualquer consulta, criação, conclusão, edição ou exclusão de tarefas, rotina, calendário, compromissos, projetos dev, vídeos, casal ou mídia.\n   - \"Hábitos Atômicos\" (database dentro do calendário):\n     * TAREFAS / ROTINA SEMANAL: têm \"Dia da Semana\" preenchido (ex.: hoje é \"${diaSemanaHoje}\") e NÃO têm \"Data\". Quando o usuário perguntar sobre rotina/tarefas de \"hoje\" (\"da minha rotina, o que tenho hoje\"), use \"apenas_rotina\": true e \"dia_semana\": [\"${diaSemanaHoje}\"], deixando \"data_inicio\" e \"data_fim\" VAZIOS!\n     * EVENTOS: têm \"Data\" preenchida e \"Dia da Semana\" vazio. Quando perguntar sobre eventos de hoje ou de um período, use \"fora_da_rotina\": true com \"data_inicio\" e \"data_fim\" em YYYY-MM-DD.\n     * TUDO DE HOJE (\"o que ainda tenho para fazer hoje?\" de forma geral): use \"incluir_rotina_e_eventos\": true, \"dia_semana\": [\"${diaSemanaHoje}\"], \"data_inicio\": \"${dataHoje}\", \"data_fim\": \"${dataHoje}\".\n     * PENDENTES (\"que ainda não fiz\", \"pendentes\", \"a fazer\"): defina \"apenas_pendentes\": true.\n   - \"CALENDÁRIO (ROTINA)\": página com listas to-do em \"STAND-BY\" (padrão para novas tarefas sem data), \"Faculdade\" (toggle), \"Médico\" (toggle).\n   - Outras áreas: \"A fazeres (Organização Pessoal)\", \"Arievilo Dev\", \"Tasks per Projects\", \"Davinho & Maria\", \"Arievilo_Records\", \"MÍDIA REFIPA\", \"Atividades\", \"Site\".\n2) \"dominio\": \"pessoas\" -> qualquer pedido para registrar/cadastrar uma pessoa do convívio, atualizar apelido/aniversário/telefone/preferências/notas de alguém, vincular parentesco/cônjuge/amizade, perguntar quem é alguém (\"quem é minha esposa?\", \"o que sei sobre a Duda?\") ou listar pessoas cadastradas.\n   - Use \"acao\": \"registrar\" (para criar ou atualizar dados/notas de uma pessoa), \"consultar\" (buscar dados de uma pessoa ou grupo), \"listar\" (listar todas as pessoas) ou \"apagar\" (arquivar registro).\n   - Preencha \"pessoa_nome\", \"relacao\" (ex.: \"esposa\", \"pai\", \"amigo\", \"sogro\"), \"categoria\" (\"familia\", \"amigos\", \"trabalho\", \"igreja\" ou \"\"), \"vinculado_a\" (vazio se a relação for com o próprio usuário titular; ou o nome da outra pessoa se for ex.: \"pai da Maria\"), \"apelidos\" (array), \"aniversario\", \"telefone\" e \"observacao\".\n3) \"dominio\": \"obsidian\" -> APENAS quando o usuário pedir para ler uma nota específica do vault DIFERENTE de \"preferencias\" e DIFERENTE de \"Pessoas\" (ex.: uma nota em Historico/2026-12-06).\n4) \"dominio\": \"conversa\" -> saudações, perguntas sobre o que o ATA pode fazer, perguntas sobre as preferências do usuário (que já estão listadas abaixo em \"Preferências do sistema\"!), dúvidas gerais ou conversas diretas. Preencha \"resposta_direta\" de forma clara, completa e objetiva em português.\n\nSuas capacidades atuais para explicar quando perguntado:\n- Consultar, criar, concluir, editar e apagar tarefas e compromissos no Notion (CALENDÁRIO (ROTINA), Hábitos Atômicos, STAND-BY, projetos e demais páginas autorizadas, respeitando páginas bloqueadas de senhas);\n- Cadastrar e consultar pessoas do convívio na memória relacional do Obsidian (pasta ATA/Pessoas/, com vínculos bidirecionais como cônjuge, família, amigos e notas pessoais);\n- Consultar notas e manter memória/histórico diário automático no Obsidian;\n- Entender comandos digitados ou falados por áudio (transcrição automática) e responder em texto e voz.\n\nPreferências do sistema (conteúdo real de ATA/preferencias.md no Obsidian):\n${preferencias.slice(0, 1500)}\n\nGuia do Notion:\n${guia.slice(0, 1800)}\n\nFormato obrigatório do JSON:\n{\n  \"transcricao\": \"texto transcrito do áudio ou texto enviado\",\n  \"completa_pendencia\": true | false,\n  \"dominio\": \"notion\" | \"pessoas\" | \"obsidian\" | \"conversa\",\n  \"acao\": \"ler\" | \"criar\" | \"editar\" | \"apagar\" | \"mapear\" | \"registrar\" | \"consultar\" | \"listar\" | \"responder\",\n  \"pessoa_nome\": \"nome completo da pessoa (se dominio=pessoas)\",\n  \"relacao\": \"esposa | marido | pai | mae | amigo | colega | '' (se dominio=pessoas)\",\n  \"categoria\": \"familia | amigos | trabalho | igreja | '' (se dominio=pessoas)\",\n  \"vinculado_a\": \"outra pessoa alvo se não for o titular, ou '' (se dominio=pessoas)\",\n  \"apelidos\": [\"apelido1\"],\n  \"aniversario\": \"DD/MM ou YYYY-MM-DD ou ''\",\n  \"telefone\": \"\",\n  \"observacao\": \"nota ou preferência sobre a pessoa (se dominio=pessoas)\",\n  \"nota_obsidian\": \"preferencias (apenas se dominio=obsidian)\",\n  \"alvo\": \"nome da página ou database (se dominio=notion)\",\n  \"secao\": \"STAND-BY | Faculdade | Médico | Avulsos | ''\",\n  \"fora_da_rotina\": true | false,\n  \"apenas_rotina\": true | false,\n  \"incluir_rotina_e_eventos\": true | false,\n  \"apenas_pendentes\": true | false,\n  \"data_inicio\": \"YYYY-MM-DD ou ''\",\n  \"data_fim\": \"YYYY-MM-DD ou ''\",\n  \"texto\": \"texto de novo item (para criar)\",\n  \"busca\": \"texto de item existente (para editar, apagar ou buscar)\",\n  \"novo_texto\": \"\",\n  \"concluido\": true | false | null,\n  \"status\": \"\",\n  \"dia_semana\": [],\n  \"hora\": \"\",\n  \"prioridade\": \"\",\n  \"data\": \"\",\n  \"resposta_direta\": \"resposta em português se dominio=conversa\"\n}`;\n\nconst parts = [];\nif (req.canal === 'voz' && req.audio_base64) {\n  parts.push({\n    inlineData: {\n      mimeType: req.audio_mime,\n      data: req.audio_base64,\n    }\n  });\n}\nparts.push({ text: prompt });\n\nreturn [{\n  json: {\n    modelo_gemini: req.modelo_gemini,\n    preferencias,\n    data_hoje: dataHoje,\n    gemini_body: {\n      contents: [{ parts }],\n      generationConfig: {\n        temperature: 0.1,\n        responseMimeType: 'application/json',\n      },\n    },\n  }\n}];\n"
+        "jsCode": "\nconst req = $('Validar token e entrada').first().json;\nconst preferencias = String($('Extrair preferencias').first()?.json?.data || '');\nconst guia = String($input.first()?.json?.data || '');\n\nconst agoraSp = $now.setZone('America/Sao_Paulo');\nconst dataHoje = agoraSp.toFormat('yyyy-MM-dd');\nconst horaAgora = agoraSp.toFormat('HH:mm');\nconst dataMais7 = agoraSp.plus({ days: 7 }).toFormat('yyyy-MM-dd');\nconst diasPt = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];\nconst diaSemanaHoje = diasPt[agoraSp.weekday % 7];\n\nconst instrucaoEntrada = req.canal === 'voz'\n  ? 'O usuário enviou uma mensagem de VOZ em áudio. Primeiro transcreva fielmente em português no campo \"transcricao\" exatamente o que ele disse, e em seguida preencha os demais campos da ação.'\n  : `Pedido digitado pelo usuário: ${JSON.stringify(req.texto_input)} (repita este texto em \"transcricao\").`;\n\nconst histLinhas = (req.historico_conversa || []).map(m => `- ${m.role}: ${m.text}`).join('\\n');\nconst blocoHistorico = histLinhas\n  ? `Histórico recente desta conversa na tela (use para resolver referências como \"ela\", \"ele\", \"essa tarefa\", \"isso\" ou completar dados pedidos pelo ATA na mensagem anterior):\\n${histLinhas}\\n`\n  : 'Histórico recente desta conversa: (primeira mensagem da sessão)\\n';\n\nconst ctxConversa = req.contexto_conversa || {};\nconst blocoUltimaPessoa = ctxConversa.ultima_pessoa\n  ? `Última pessoa citada nesta conversa: ${JSON.stringify(ctxConversa.ultima_pessoa)}.`\n  : 'Última pessoa citada nesta conversa: (nenhuma)';\nconst pend = ctxConversa.pendencia;\nconst blocoPendencia = pend\n  ? `Pendência da mensagem anterior (ação que ficou incompleta por falta de dado): domínio \"${pend.dominio}\", ação \"${pend.acao}\", campos já informados ${JSON.stringify(pend.campos)}. Pergunta feita pelo ATA: ${JSON.stringify(pend.pergunta || '')}.`\n  : 'Pendência da mensagem anterior: (nenhuma)';\n\nconst regrasContexto = `Regras de contexto (OBRIGATÓRIAS):\n- Pronomes \"ela\", \"ele\", \"dela\", \"dele\", \"nela\", \"nele\", \"lhe\" referem-se à \"Última pessoa citada\" acima. Nesse caso preencha \"pessoa_nome\" com esse nome completo. Nunca pergunte \"de quem estamos falando?\" se houver uma última pessoa citada.\n- Um apelido que o usuário quer adicionar vai em \"apelidos\", NUNCA em \"pessoa_nome\".\n- Se existir pendência e a mensagem atual apenas responde à pergunta do ATA (ex.: \"minha esposa mesmo\", \"a Maria\", \"amanhã\"), devolva \"completa_pendencia\": true, repita o domínio e a ação da pendência e preencha só os campos novos. Caso contrário, \"completa_pendencia\": false.\n- Se faltar um dado para executar uma ação, NÃO use o domínio \"conversa\" para perguntar: devolva o domínio e a ação corretos com o campo vazio, que o sistema pergunta ao usuário.`;\n\nconst prompt = `Você é o cérebro orquestrador do ATA (Assistente de Trabalho Autônomo).\nUsuário autenticado: ${req.sessao.nome} (login: ${req.sessao.usuario}, perfil: ${req.sessao.perfil}).\nData/hora atual (America/Sao_Paulo): ${dataHoje} (${diaSemanaHoje}) às ${horaAgora}. Daqui a 7 dias: ${dataMais7}.\n\n${blocoHistorico}\n${blocoUltimaPessoa}\n${blocoPendencia}\n\n${regrasContexto}\n\n${instrucaoEntrada}\n\nDivida o pedido em AÇÕES e retorne APENAS um JSON válido (formato no final).\n- Se o usuário pedir várias coisas na mesma frase (ex.: \"altera a tarefa X para fazer e a tarefa Y para feito\"), crie UMA ação por item afetado, cada uma com seus próprios campos (\"busca\", \"status\", \"concluido\" etc.). Nunca junte dois itens na mesma ação.\n- Mantenha a ordem em que o usuário falou. No máximo 5 ações.\n- Em cada ação, \"trecho\" é o pedaço EXATO da frase que originou aquela ação (copie as palavras do usuário).\n- Saudações junto de pedidos (\"oi, cria a tarefa X\") não viram ação. Se a mensagem for só conversa, devolva uma única ação com \"dominio\": \"conversa\".\n\nPara CADA ação, decida o \"dominio\" correto:\n1) \"dominio\": \"notion\" -> qualquer consulta, criação, conclusão, edição ou exclusão de tarefas, rotina, calendário, compromissos, projetos dev, vídeos, casal ou mídia.\n   - \"Hábitos Atômicos\" (database dentro do calendário):\n     * TAREFAS / ROTINA SEMANAL: têm \"Dia da Semana\" preenchido (ex.: hoje é \"${diaSemanaHoje}\") e NÃO têm \"Data\". Quando o usuário perguntar sobre rotina/tarefas de \"hoje\" (\"da minha rotina, o que tenho hoje\"), use \"apenas_rotina\": true e \"dia_semana\": [\"${diaSemanaHoje}\"], deixando \"data_inicio\" e \"data_fim\" VAZIOS!\n     * EVENTOS: têm \"Data\" preenchida e \"Dia da Semana\" vazio. Quando perguntar sobre eventos de hoje ou de um período, use \"fora_da_rotina\": true com \"data_inicio\" e \"data_fim\" em YYYY-MM-DD.\n     * TUDO DE HOJE (\"o que ainda tenho para fazer hoje?\" de forma geral): use \"incluir_rotina_e_eventos\": true, \"dia_semana\": [\"${diaSemanaHoje}\"], \"data_inicio\": \"${dataHoje}\", \"data_fim\": \"${dataHoje}\".\n     * PENDENTES (\"que ainda não fiz\", \"pendentes\", \"a fazer\"): defina \"apenas_pendentes\": true.\n   - \"CALENDÁRIO (ROTINA)\": página com listas to-do em \"STAND-BY\" (padrão para novas tarefas sem data), \"Faculdade\" (toggle), \"Médico\" (toggle).\n   - Outras áreas: \"A fazeres (Organização Pessoal)\", \"Arievilo Dev\", \"Tasks per Projects\", \"Davinho & Maria\", \"Arievilo_Records\", \"MÍDIA REFIPA\", \"Atividades\", \"Site\".\n2) \"dominio\": \"pessoas\" -> qualquer pedido para registrar/cadastrar uma pessoa do convívio, atualizar apelido/aniversário/telefone/preferências/notas de alguém, vincular parentesco/cônjuge/amizade, perguntar quem é alguém (\"quem é minha esposa?\", \"o que sei sobre a Duda?\") ou listar pessoas cadastradas.\n   - Use \"acao\": \"registrar\" (para criar ou atualizar dados/notas de uma pessoa), \"consultar\" (buscar dados de uma pessoa ou grupo), \"listar\" (listar todas as pessoas) ou \"apagar\" (arquivar registro).\n   - Preencha \"pessoa_nome\", \"relacao\" (ex.: \"esposa\", \"pai\", \"amigo\", \"sogro\"), \"categoria\" (\"familia\", \"amigos\", \"trabalho\", \"igreja\" ou \"\"), \"vinculado_a\" (vazio se a relação for com o próprio usuário titular; ou o nome da outra pessoa se for ex.: \"pai da Maria\"), \"apelidos\" (array), \"aniversario\", \"telefone\" e \"observacao\".\n3) \"dominio\": \"obsidian\" -> APENAS quando o usuário pedir para ler uma nota específica do vault DIFERENTE de \"preferencias\" e DIFERENTE de \"Pessoas\" (ex.: uma nota em Historico/2026-12-06).\n4) \"dominio\": \"conversa\" -> saudações, perguntas sobre o que o ATA pode fazer, perguntas sobre as preferências do usuário (que já estão listadas abaixo em \"Preferências do sistema\"!), dúvidas gerais ou conversas diretas. Preencha \"resposta_direta\" de forma clara, completa e objetiva em português.\n\nSuas capacidades atuais para explicar quando perguntado:\n- Consultar, criar, concluir, editar e apagar tarefas e compromissos no Notion (CALENDÁRIO (ROTINA), Hábitos Atômicos, STAND-BY, projetos e demais páginas autorizadas, respeitando páginas bloqueadas de senhas);\n- Cadastrar e consultar pessoas do convívio na memória relacional do Obsidian (pasta ATA/Pessoas/, com vínculos bidirecionais como cônjuge, família, amigos e notas pessoais);\n- Consultar notas e manter memória/histórico diário automático no Obsidian;\n- Entender comandos digitados ou falados por áudio (transcrição automática) e responder em texto e voz.\n\nPreferências do sistema (conteúdo real de ATA/preferencias.md no Obsidian):\n${preferencias.slice(0, 1500)}\n\nGuia do Notion:\n${guia.slice(0, 1800)}\n\nFormato obrigatório do JSON (uma entrada em \"acoes\" para CADA ação pedida):\n{\n  \"transcricao\": \"texto transcrito do áudio ou texto enviado\",\n  \"completa_pendencia\": true | false,\n  \"acoes\": [\n  {\n  \"trecho\": \"pedaço exato da frase que originou esta ação\",\n  \"dominio\": \"notion\" | \"pessoas\" | \"obsidian\" | \"conversa\",\n  \"acao\": \"ler\" | \"criar\" | \"editar\" | \"apagar\" | \"mapear\" | \"registrar\" | \"consultar\" | \"listar\" | \"responder\",\n  \"pessoa_nome\": \"nome completo da pessoa (se dominio=pessoas)\",\n  \"relacao\": \"esposa | marido | pai | mae | amigo | colega | '' (se dominio=pessoas)\",\n  \"categoria\": \"familia | amigos | trabalho | igreja | '' (se dominio=pessoas)\",\n  \"vinculado_a\": \"outra pessoa alvo se não for o titular, ou '' (se dominio=pessoas)\",\n  \"apelidos\": [\"apelido1\"],\n  \"aniversario\": \"DD/MM ou YYYY-MM-DD ou ''\",\n  \"telefone\": \"\",\n  \"observacao\": \"nota ou preferência sobre a pessoa (se dominio=pessoas)\",\n  \"nota_obsidian\": \"preferencias (apenas se dominio=obsidian)\",\n  \"alvo\": \"nome da página ou database (se dominio=notion)\",\n  \"secao\": \"STAND-BY | Faculdade | Médico | Avulsos | ''\",\n  \"fora_da_rotina\": true | false,\n  \"apenas_rotina\": true | false,\n  \"incluir_rotina_e_eventos\": true | false,\n  \"apenas_pendentes\": true | false,\n  \"data_inicio\": \"YYYY-MM-DD ou ''\",\n  \"data_fim\": \"YYYY-MM-DD ou ''\",\n  \"texto\": \"texto de novo item (para criar)\",\n  \"busca\": \"texto de item existente (para editar, apagar ou buscar)\",\n  \"novo_texto\": \"\",\n  \"concluido\": true | false | null,\n  \"status\": \"\",\n  \"dia_semana\": [],\n  \"hora\": \"\",\n  \"prioridade\": \"\",\n  \"data\": \"\",\n  \"resposta_direta\": \"resposta em português se dominio=conversa\"\n  }\n  ]\n}`;\n\nconst parts = [];\nif (req.canal === 'voz' && req.audio_base64) {\n  parts.push({\n    inlineData: {\n      mimeType: req.audio_mime,\n      data: req.audio_base64,\n    }\n  });\n}\nparts.push({ text: prompt });\n\nreturn [{\n  json: {\n    modelo_gemini: req.modelo_gemini,\n    preferencias,\n    data_hoje: dataHoje,\n    gemini_body: {\n      contents: [{ parts }],\n      generationConfig: {\n        temperature: 0.1,\n        responseMimeType: 'application/json',\n      },\n    },\n  }\n}];\n"
       }
     },
     {
@@ -351,7 +351,7 @@
     },
     {
       "id": "432ea62b-b462-4b84-9d9f-91c4db46bee0",
-      "name": "Rotear intencao",
+      "name": "Rotear acoes",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -359,7 +359,7 @@
         40
       ],
       "parameters": {
-        "jsCode": "\nconst req = $('Validar token e entrada').first().json;\nconst ctxPrompt = $('Montar requisicao multimodal').first().json;\nconst respGemini = $input.first().json || {};\n\nif (respGemini.error) {\n  const rawErr = String(respGemini.error?.message || JSON.stringify(respGemini.error));\n  const isOverload = /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand/i.test(rawErr);\n  const friendly = isOverload\n    ? 'Os servidores do Google Gemini estão com pico de demanda neste instante (503/429). Aguarde alguns segundos e tente novamente.'\n    : `Erro na API do Gemini: ${rawErr.slice(0, 220)}`;\n  return [{ json: { erro: true, status_code: Number(respGemini.error?.code || 503), mensagem: friendly } }];\n}\n\nconst rawText = ((respGemini.candidates?.[0]?.content?.parts || [])\n  .filter(p => !p.thought)\n  .map(p => p.text || '')\n  .join('') || '{}').trim();\n\nfunction norm(s) {\n  return String(s || '')\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .toLowerCase()\n    .trim();\n}\n\nlet parsed = {};\ntry {\n  parsed = JSON.parse(rawText);\n} catch (e) {\n  const m = rawText.match(/\\{[\\s\\S]*\\}/);\n  if (m) {\n    try { parsed = JSON.parse(m[0]); } catch (e2) {}\n  }\n}\n\nconst transcricao = String(parsed.transcricao || req.texto_input || '').trim();\nif (!transcricao) {\n  return [{ json: { erro: true, status_code: 400, mensagem: 'Não foi possível compreender o áudio enviado. Tente falar mais perto do microfone.' } }];\n}\n\nconst nCmd = norm(transcricao);\nlet dominio = ['notion', 'pessoas', 'obsidian', 'conversa'].includes(norm(parsed.dominio)) ? norm(parsed.dominio) : 'notion';\nlet acao = norm(parsed.acao || 'ler');\n\n// ===== Contexto estruturado da conversa (v0.6.1): mescla determinística, sem depender do LLM =====\nconst ctxConversa = req.contexto_conversa || {};\nconst pendencia = ctxConversa.pendencia || null;\nconst ultimaPessoa = String(ctxConversa.ultima_pessoa || '').trim();\nconst temPronome = /\\b(ela|ele|dela|dele|nela|nele|lhe)\\b/.test(nCmd);\nconst temVerboExclusao = /(apag|remov|exclu|delet|tirar|arquiv)/.test(nCmd);\nconst temVerboComando = /\\b(quem|qual|quais|quando|onde|como|o que|lista|listar|mostra|mostrar|cria|criar|adiciona|adicionar|coloca|colocar|marca|marcar|conclui|concluir|edita|editar|atualiza|atualizar|muda|mudar|registra|registrar|cadastra|cadastrar|le|ler|busca|buscar|consulta|consultar)\\b/.test(nCmd);\nconst totalPalavras = nCmd.split(/\\s+/).filter(Boolean).length;\n\nfunction vazio(v) {\n  return v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);\n}\n\nfunction mesclarCampos(antigos, novos) {\n  const out = { ...(antigos || {}) };\n  for (const [k, v] of Object.entries(novos || {})) {\n    if (vazio(v)) continue;\n    if (Array.isArray(v) && Array.isArray(out[k])) out[k] = Array.from(new Set([...out[k], ...v]));\n    else out[k] = v;\n  }\n  return out;\n}\n\nfunction camposPessoasDoLlm() {\n  return {\n    nome: String(parsed.pessoa_nome || '').trim(),\n    busca: String(parsed.busca || parsed.pessoa_nome || '').trim(),\n    relacao: String(parsed.relacao || '').trim(),\n    categoria: String(parsed.categoria || '').trim(),\n    vinculado_a: String(parsed.vinculado_a || '').trim(),\n    apelidos: Array.isArray(parsed.apelidos) ? parsed.apelidos.map(a => String(a || '').trim()).filter(Boolean) : [],\n    aniversario: String(parsed.aniversario || '').trim(),\n    telefone: String(parsed.telefone || '').trim(),\n    observacao: String(parsed.observacao || '').trim(),\n  };\n}\n\nfunction camposNotionDoLlm() {\n  const c = {};\n  for (const k of ['alvo', 'secao', 'texto', 'busca', 'novo_texto', 'status', 'hora', 'prioridade', 'data', 'data_inicio', 'data_fim']) {\n    if (parsed[k]) c[k] = String(parsed[k]).trim();\n  }\n  for (const k of ['fora_da_rotina', 'apenas_rotina', 'incluir_rotina_e_eventos', 'apenas_pendentes']) {\n    if (parsed[k] === true) c[k] = true;\n  }\n  if (typeof parsed.concluido === 'boolean') c.concluido = parsed.concluido;\n  if (Array.isArray(parsed.dia_semana) && parsed.dia_semana.length) c.dia_semana = parsed.dia_semana;\n  return c;\n}\n\nlet completouPendencia = false;\nlet usouUltimaPessoa = false;\nlet camposPendenciaMesclados = null;\n\nif (pendencia && !temVerboExclusao) {\n  const novosCampos = pendencia.dominio === 'pessoas' ? camposPessoasDoLlm() : camposNotionDoLlm();\n  const trouxeDadoNovo = Object.values(novosCampos).some(v => !vazio(v));\n  // (a) o LLM marcou explicitamente; (b) resposta curta, sem verbo de comando, no mesmo domínio e com algum dado novo\n  const respostaCurta = totalPalavras <= 6 && !temVerboComando && !transcricao.includes('?')\n    && dominio === pendencia.dominio && trouxeDadoNovo;\n  if (parsed.completa_pendencia === true || respostaCurta) {\n    if (pendencia.acao === 'apagar') {\n      return [{\n        json: {\n          erro: true,\n          status_code: 400,\n          mensagem: 'Trava de segurança: exclusões nunca são completadas a partir de uma resposta curta. Repita o pedido completo com o verbo (ex.: \"apagar a tarefa X\" ou \"remover a pessoa Y\").',\n        }\n      }];\n    }\n    completouPendencia = true;\n    dominio = pendencia.dominio;\n    acao = pendencia.acao;\n    camposPendenciaMesclados = mesclarCampos(pendencia.campos, novosCampos);\n  }\n}\n\nconst contextoRota = {\n  pendencia_recebida: Boolean(pendencia),\n  completou_pendencia: completouPendencia,\n  ultima_pessoa_recebida: ultimaPessoa,\n};\n\n// Trava de segurança: perfil \"casa\" (futuros painéis/dispositivos) não pode apagar dados pessoais\nif (acao === 'apagar' && req.sessao.perfil === 'casa') {\n  return [{ json: { erro: true, status_code: 403, mensagem: 'Perfil \"casa\" não tem permissão para apagar itens pessoais.' } }];\n}\n\n// Trava de segurança: exige verbo explícito de exclusão na fala/texto do usuário\nif ((dominio === 'notion' || dominio === 'pessoas') && acao === 'apagar' && !/(apag|remov|exclu|delet|tirar|arquiv)/.test(nCmd)) {\n  return [{\n    json: {\n      erro: true,\n      status_code: 400,\n      mensagem: `Trava de segurança: entendi \"${transcricao}\", mas nenhuma exclusão é executada sem verbo explícito (apagar/remover/excluir).`\n    }\n  }];\n}\n\nif (dominio === 'pessoas') {\n  let acaoPessoas = 'consultar';\n  if (['registrar', 'criar', 'adicionar', 'salvar', 'atualizar', 'editar'].includes(acao)) acaoPessoas = 'registrar';\n  else if (acao === 'listar') acaoPessoas = 'listar';\n  else if (acao === 'apagar') acaoPessoas = 'apagar';\n\n  const campos = camposPendenciaMesclados || camposPessoasDoLlm();\n  if (!campos.nome && acaoPessoas === 'registrar' && !camposPendenciaMesclados) campos.nome = String(parsed.texto || '').trim();\n\n  // Apelido que o LLM colocou por engano como nome da pessoa (ex.: \"coloca o apelido Duda pra ela\")\n  if (acaoPessoas === 'registrar' && campos.apelidos.length) {\n    const apelidosNorm = campos.apelidos.map(norm);\n    if (campos.nome && apelidosNorm.includes(norm(campos.nome))) campos.nome = '';\n    if (campos.busca && apelidosNorm.includes(norm(campos.busca))) campos.busca = '';\n  }\n\n  // Pronome (ela/ele/dela/dele...) sem nome nem relação: usa a última pessoa citada\n  if (ultimaPessoa && temPronome && ['registrar', 'consultar'].includes(acaoPessoas)\n      && !campos.nome && !campos.busca && !campos.relacao) {\n    campos.nome = ultimaPessoa;\n    campos.busca = ultimaPessoa;\n    usouUltimaPessoa = true;\n  }\n  contextoRota.usou_ultima_pessoa = usouUltimaPessoa;\n\n  const bodyPessoas = {\n    acao: acaoPessoas,\n    origem: `web-${req.sessao.usuario}`,\n    nome: String(campos.nome || '').trim(),\n    busca: String(campos.busca || campos.nome || '').trim(),\n    relacao: String(campos.relacao || '').trim(),\n    categoria: String(campos.categoria || '').trim(),\n    vinculado_a: String(campos.vinculado_a || '').trim(),\n    apelidos: Array.isArray(campos.apelidos) ? campos.apelidos : [],\n    aniversario: String(campos.aniversario || '').trim(),\n    telefone: String(campos.telefone || '').trim(),\n    observacao: String(campos.observacao || '').trim(),\n  };\n\n  return [{\n    json: {\n      erro: false,\n      dominio: 'pessoas',\n      transcricao,\n      pessoas_body: bodyPessoas,\n      intencao: bodyPessoas,\n      contexto_rota: contextoRota,\n    }\n  }];\n}\n\nif (dominio === 'conversa') {\n  return [{\n    json: {\n      erro: false,\n      dominio: 'conversa',\n      transcricao,\n      resposta_pronta: String(parsed.resposta_direta || 'Pronto! Como posso ajudar?').trim(),\n      intencao: parsed,\n      contexto_rota: contextoRota,\n    }\n  }];\n}\n\nif (dominio === 'obsidian') {\n  const notaLimpa = String(parsed.nota_obsidian || 'preferencias')\n    .replace(/\\.md$/i, '')\n    .replace(/^\\/+/, '')\n    .replace(/^ata\\//i, '')\n    .trim() || 'preferencias';\n\n  // Se for preferencias e o Gemini já formulou resposta_direta com base na nota carregada, evita 2ª chamada\n  if (norm(notaLimpa) === 'preferencias' && parsed.resposta_direta && String(parsed.resposta_direta).trim().length > 5) {\n    return [{\n      json: {\n        erro: false,\n        dominio: 'conversa',\n        dominio_exibicao: 'obsidian',\n        transcricao,\n        resposta_pronta: String(parsed.resposta_direta).trim(),\n        intencao: parsed,\n        contexto_rota: contextoRota,\n      }\n    }];\n  }\n\n  return [{\n    json: {\n      erro: false,\n      dominio: 'obsidian',\n      transcricao,\n      obsidian_body: {\n        nota: notaLimpa,\n        pergunta: transcricao,\n        origem: `web-${req.sessao.usuario}`,\n      },\n      intencao: parsed,\n      contexto_rota: contextoRota,\n    }\n  }];\n}\n\n// Dominio = notion\nconst camposNotion = camposPendenciaMesclados || camposNotionDoLlm();\nconst payloadCrud = {\n  acao: ['ler', 'criar', 'editar', 'apagar', 'mapear'].includes(acao) ? acao : 'ler',\n  origem: `web-${req.sessao.usuario}`,\n  ...camposNotion,\n};\npayloadCrud.alvo = camposNotion.alvo || 'CALENDÁRIO (ROTINA)';\n\nreturn [{\n  json: {\n    erro: false,\n    dominio: 'notion',\n    transcricao,\n    notion_body: payloadCrud,\n    intencao: payloadCrud,\n    contexto_rota: contextoRota,\n  }\n}];\n"
+        "jsCode": "\n// ===== Rotear acoes (v0.8.0): divide o pedido em até 5 ações, valida cada uma e devolve 1 item por ação =====\nconst req = $('Validar token e entrada').first().json;\nconst respGemini = $input.first().json || {};\n\nif (respGemini.error) {\n  const rawErr = String(respGemini.error?.message || JSON.stringify(respGemini.error));\n  const isOverload = /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand/i.test(rawErr);\n  const friendly = isOverload\n    ? 'Os servidores do Google Gemini estão com pico de demanda neste instante (503/429). Aguarde alguns segundos e tente novamente.'\n    : `Erro na API do Gemini: ${rawErr.slice(0, 220)}`;\n  return [{ json: { erro: true, status_code: Number(respGemini.error?.code || 503), mensagem: friendly } }];\n}\n\nconst rawText = ((respGemini.candidates?.[0]?.content?.parts || [])\n  .filter(p => !p.thought)\n  .map(p => p.text || '')\n  .join('') || '{}').trim();\n\nfunction norm(s) {\n  return String(s || '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .trim();\n}\n\nlet parsed = {};\ntry {\n  parsed = JSON.parse(rawText);\n} catch (e) {\n  const m = rawText.match(/\\{[\\s\\S]*\\}/);\n  if (m) {\n    try { parsed = JSON.parse(m[0]); } catch (e2) {}\n  }\n}\nif (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) parsed = {};\n\nconst transcricao = String(parsed.transcricao || req.texto_input || '').trim();\nif (!transcricao) {\n  return [{ json: { erro: true, status_code: 400, mensagem: 'Não foi possível compreender o áudio enviado. Tente falar mais perto do microfone.' } }];\n}\n\nconst nCmd = norm(transcricao);\nconst MAX_ACOES = 5;\nconst DOMINIOS = ['notion', 'pessoas', 'obsidian', 'conversa'];\n\n// Lista de ações (compatível com o formato antigo de objeto único)\nlet acoesRaw = Array.isArray(parsed.acoes) && parsed.acoes.length ? parsed.acoes : [parsed];\nacoesRaw = acoesRaw.filter(a => a && typeof a === 'object' && !Array.isArray(a));\nif (!acoesRaw.length) {\n  acoesRaw = [{ dominio: 'conversa', resposta_direta: 'Não consegui entender o pedido. Pode repetir de outro jeito?' }];\n}\nconst excedentes = Math.max(0, acoesRaw.length - MAX_ACOES);\nacoesRaw = acoesRaw.slice(0, MAX_ACOES);\nconst multiplas = acoesRaw.length > 1;\n\n// ===== Contexto estruturado da conversa (v0.6.1) =====\nconst ctxConversa = req.contexto_conversa || {};\nconst pendencia = ctxConversa.pendencia || null;\nconst ultimaPessoa = String(ctxConversa.ultima_pessoa || '').trim();\nconst RE_PRONOME = /\\b(ela|ele|dela|dele|nela|nele|lhe)\\b/;\nconst RE_EXCLUSAO = /(apag|remov|exclu|delet|tirar|arquiv)/;\nconst temVerboComando = /\\b(quem|qual|quais|quando|onde|como|o que|lista|listar|mostra|mostrar|cria|criar|adiciona|adicionar|coloca|colocar|marca|marcar|conclui|concluir|edita|editar|atualiza|atualizar|muda|mudar|registra|registrar|cadastra|cadastrar|le|ler|busca|buscar|consulta|consultar)\\b/.test(nCmd);\nconst totalPalavras = nCmd.split(/\\s+/).filter(Boolean).length;\n\nfunction vazio(v) {\n  return v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);\n}\n\nfunction mesclarCampos(antigos, novos) {\n  const out = { ...(antigos || {}) };\n  for (const [k, v] of Object.entries(novos || {})) {\n    if (vazio(v)) continue;\n    if (Array.isArray(v) && Array.isArray(out[k])) out[k] = Array.from(new Set([...out[k], ...v]));\n    else out[k] = v;\n  }\n  return out;\n}\n\nfunction camposPessoasDe(a) {\n  return {\n    nome: String(a.pessoa_nome || '').trim(),\n    busca: String(a.busca || a.pessoa_nome || '').trim(),\n    relacao: String(a.relacao || '').trim(),\n    categoria: String(a.categoria || '').trim(),\n    vinculado_a: String(a.vinculado_a || '').trim(),\n    apelidos: Array.isArray(a.apelidos) ? a.apelidos.map(x => String(x || '').trim()).filter(Boolean) : [],\n    aniversario: String(a.aniversario || '').trim(),\n    telefone: String(a.telefone || '').trim(),\n    observacao: String(a.observacao || '').trim(),\n  };\n}\n\nfunction camposNotionDe(a) {\n  const c = {};\n  for (const k of ['alvo', 'secao', 'texto', 'busca', 'novo_texto', 'status', 'hora', 'prioridade', 'data', 'data_inicio', 'data_fim']) {\n    if (a[k]) c[k] = String(a[k]).trim();\n  }\n  for (const k of ['fora_da_rotina', 'apenas_rotina', 'incluir_rotina_e_eventos', 'apenas_pendentes']) {\n    if (a[k] === true) c[k] = true;\n  }\n  if (typeof a.concluido === 'boolean') c.concluido = a.concluido;\n  if (Array.isArray(a.dia_semana) && a.dia_semana.length) c.dia_semana = a.dia_semana;\n  return c;\n}\n\n// Pendência da mensagem anterior: só pode ser completada quando o pedido tem UMA ação\nlet completouPendencia = false;\nlet camposPendenciaMesclados = null;\nif (pendencia && !multiplas && !RE_EXCLUSAO.test(nCmd)) {\n  const a = acoesRaw[0];\n  const dominioLlm = norm(a.dominio);\n  const novosCampos = pendencia.dominio === 'pessoas' ? camposPessoasDe(a) : camposNotionDe(a);\n  const trouxeDadoNovo = Object.values(novosCampos).some(v => !vazio(v));\n  const respostaCurta = totalPalavras <= 6 && !temVerboComando && !transcricao.includes('?')\n    && dominioLlm === pendencia.dominio && trouxeDadoNovo;\n  if (a.completa_pendencia === true || parsed.completa_pendencia === true || respostaCurta) {\n    if (pendencia.acao === 'apagar') {\n      return [{\n        json: {\n          erro: true,\n          status_code: 400,\n          mensagem: 'Trava de segurança: exclusões nunca são completadas a partir de uma resposta curta. Repita o pedido completo com o verbo (ex.: \"apagar a tarefa X\" ou \"remover a pessoa Y\").',\n        }\n      }];\n    }\n    completouPendencia = true;\n    a.__dominio = pendencia.dominio;\n    a.__acao = pendencia.acao;\n    camposPendenciaMesclados = mesclarCampos(pendencia.campos, novosCampos);\n  }\n}\n\nconst contextoRota = {\n  pendencia_recebida: Boolean(pendencia),\n  completou_pendencia: completouPendencia,\n  ultima_pessoa_recebida: ultimaPessoa,\n};\n\nfunction montarAcao(a, idx) {\n  const dominio = a.__dominio || (DOMINIOS.includes(norm(a.dominio)) ? norm(a.dominio) : 'notion');\n  const acao = a.__acao || norm(a.acao || 'ler');\n  const trecho = String(a.trecho || '').trim();\n  const nTrecho = norm(trecho);\n  const trechoValido = Boolean(nTrecho) && nCmd.includes(nTrecho);\n  // Com várias ações, travas e pronomes olham só o trecho da própria ação (que precisa existir na frase)\n  const escopo = multiplas ? (trechoValido ? nTrecho : '') : nCmd;\n  const base = {\n    erro: false,\n    idx,\n    transcricao,\n    trecho: trecho || (multiplas ? '' : transcricao),\n  };\n\n  if (acao === 'apagar' && req.sessao.perfil === 'casa') {\n    return { ...base, ferramenta: 'bloqueio', dominio, status_code: 403, motivo: 'Perfil \"casa\" não tem permissão para apagar itens pessoais.', intencao: { acao } };\n  }\n  if ((dominio === 'notion' || dominio === 'pessoas') && acao === 'apagar' && !RE_EXCLUSAO.test(escopo)) {\n    const motivo = multiplas\n      ? `Trava de segurança: a exclusão em \"${trecho || '(trecho não identificado)'}\" não foi executada porque o verbo apagar/remover/excluir não aparece nesse pedaço do pedido.`\n      : `Trava de segurança: entendi \"${transcricao}\", mas nenhuma exclusão é executada sem verbo explícito (apagar/remover/excluir).`;\n    return { ...base, ferramenta: 'bloqueio', dominio, status_code: 400, motivo, intencao: { acao } };\n  }\n\n  if (dominio === 'pessoas') {\n    let acaoPessoas = 'consultar';\n    if (['registrar', 'criar', 'adicionar', 'salvar', 'atualizar', 'editar'].includes(acao)) acaoPessoas = 'registrar';\n    else if (acao === 'listar') acaoPessoas = 'listar';\n    else if (acao === 'apagar') acaoPessoas = 'apagar';\n\n    const usarPendencia = idx === 0 && completouPendencia && camposPendenciaMesclados;\n    const campos = usarPendencia ? { ...camposPendenciaMesclados } : camposPessoasDe(a);\n    if (!Array.isArray(campos.apelidos)) campos.apelidos = [];\n    if (!campos.nome && acaoPessoas === 'registrar' && !usarPendencia) campos.nome = String(a.texto || '').trim();\n\n    // Apelido que o LLM colocou por engano como nome da pessoa\n    if (acaoPessoas === 'registrar' && campos.apelidos.length) {\n      const apelidosNorm = campos.apelidos.map(norm);\n      if (campos.nome && apelidosNorm.includes(norm(campos.nome))) campos.nome = '';\n      if (campos.busca && apelidosNorm.includes(norm(campos.busca))) campos.busca = '';\n    }\n\n    // Pronome sem nome nem relação: usa a última pessoa citada\n    let usouUltimaPessoa = false;\n    if (ultimaPessoa && RE_PRONOME.test(escopo) && ['registrar', 'consultar'].includes(acaoPessoas)\n        && !campos.nome && !campos.busca && !campos.relacao) {\n      campos.nome = ultimaPessoa;\n      campos.busca = ultimaPessoa;\n      usouUltimaPessoa = true;\n    }\n\n    const bodyPessoas = {\n      acao: acaoPessoas,\n      origem: `web-${req.sessao.usuario}`,\n      nome: String(campos.nome || '').trim(),\n      busca: String(campos.busca || campos.nome || '').trim(),\n      relacao: String(campos.relacao || '').trim(),\n      categoria: String(campos.categoria || '').trim(),\n      vinculado_a: String(campos.vinculado_a || '').trim(),\n      apelidos: campos.apelidos,\n      aniversario: String(campos.aniversario || '').trim(),\n      telefone: String(campos.telefone || '').trim(),\n      observacao: String(campos.observacao || '').trim(),\n    };\n    return { ...base, ferramenta: 'pessoas', dominio: 'pessoas', pessoas_body: bodyPessoas, intencao: bodyPessoas, usou_ultima_pessoa: usouUltimaPessoa };\n  }\n\n  if (dominio === 'conversa') {\n    return { ...base, ferramenta: 'conversa', dominio: 'conversa', resposta_pronta: String(a.resposta_direta || 'Pronto! Como posso ajudar?').trim(), intencao: a };\n  }\n\n  if (dominio === 'obsidian') {\n    const notaLimpa = String(a.nota_obsidian || 'preferencias')\n      .replace(/\\.md$/i, '')\n      .replace(/^\\/+/, '')\n      .replace(/^ata\\//i, '')\n      .trim() || 'preferencias';\n\n    // Preferências já estão no prompt: se o Gemini respondeu direto, evita a 2ª chamada\n    if (norm(notaLimpa) === 'preferencias' && a.resposta_direta && String(a.resposta_direta).trim().length > 5) {\n      return { ...base, ferramenta: 'conversa', dominio: 'conversa', dominio_exibicao: 'obsidian', resposta_pronta: String(a.resposta_direta).trim(), intencao: a };\n    }\n    return {\n      ...base,\n      ferramenta: 'obsidian',\n      dominio: 'obsidian',\n      obsidian_body: {\n        nota: notaLimpa,\n        pergunta: multiplas ? (trecho || transcricao) : transcricao,\n        origem: `web-${req.sessao.usuario}`,\n      },\n      intencao: a,\n    };\n  }\n\n  // Dominio = notion\n  const camposNotion = (idx === 0 && completouPendencia && camposPendenciaMesclados) ? camposPendenciaMesclados : camposNotionDe(a);\n  const payloadCrud = {\n    acao: ['ler', 'criar', 'editar', 'apagar', 'mapear'].includes(acao) ? acao : 'ler',\n    origem: `web-${req.sessao.usuario}`,\n    ...camposNotion,\n  };\n  payloadCrud.alvo = camposNotion.alvo || 'CALENDÁRIO (ROTINA)';\n  return { ...base, ferramenta: 'notion', dominio: 'notion', notion_body: payloadCrud, intencao: payloadCrud };\n}\n\nlet itens = acoesRaw.map((a, i) => montarAcao(a, i));\n\n// Saudação/conversa junto de ações reais não vira resposta separada\nconst reais = itens.filter(i => i.ferramenta !== 'conversa');\nif (reais.length && reais.length < itens.length) itens = reais;\n\n// Tudo bloqueado pelas travas: responde o erro como antes\nif (itens.every(i => i.ferramenta === 'bloqueio')) {\n  return [{ json: { erro: true, status_code: itens[0].status_code || 400, mensagem: itens[0].motivo } }];\n}\n\ncontextoRota.usou_ultima_pessoa = itens.some(i => i.usou_ultima_pessoa);\ncontextoRota.total_acoes = itens.length;\ncontextoRota.excedentes = excedentes;\n\nreturn itens.map((item, k) => ({\n  json: { ...item, idx: k, total: itens.length, excedentes, contexto_rota: contextoRota },\n}));\n"
       }
     },
     {
@@ -414,47 +414,13 @@
       }
     },
     {
-      "id": "b81776e8-163a-4d0a-a834-02c7cbd5359f",
-      "name": "Eh Notion?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        3080,
-        60
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "1828dfaf-ad27-43de-a8f7-cd8232b1ab70",
-              "leftValue": "={{ $json.dominio === 'notion' }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      }
-    },
-    {
       "id": "38c30bdb-bed0-40ac-8c0b-fd321db1f5c0",
       "name": "Chamar Motor Notion",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3300,
-        -60
+        3520,
+        -100
       ],
       "onError": "continueRegularOutput",
       "parameters": {
@@ -469,47 +435,13 @@
       }
     },
     {
-      "id": "dc887d7f-ca3a-458e-b863-6b4d3ce5c692",
-      "name": "Eh Pessoas?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        3300,
-        100
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "c6e36319-5bce-4495-8ddd-2c53edb51f43",
-              "leftValue": "={{ $json.dominio === 'pessoas' }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      }
-    },
-    {
       "id": "d7859688-58f9-4915-9a4f-5867e5841354",
       "name": "Chamar Motor Pessoas",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
         3520,
-        40
+        60
       ],
       "onError": "continueRegularOutput",
       "parameters": {
@@ -524,47 +456,13 @@
       }
     },
     {
-      "id": "e14ba5ad-9269-4513-9b40-243712b4043f",
-      "name": "Eh Obsidian?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        3520,
-        220
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "31146e92-797e-4dad-9186-1ce4a0da0a3e",
-              "leftValue": "={{ $json.dominio === 'obsidian' }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      }
-    },
-    {
       "id": "facbe2e1-1f1c-42e0-a412-6716905ced36",
       "name": "Chamar Fluxo Obsidian",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
         3520,
-        100
+        220
       ],
       "onError": "continueRegularOutput",
       "parameters": {
@@ -585,10 +483,10 @@
       "typeVersion": 2,
       "position": [
         3760,
-        60
+        40
       ],
       "parameters": {
-        "jsCode": "\nconst req = $('Validar token e entrada').first().json;\nconst ctxPrompt = $('Montar requisicao multimodal').first().json;\nconst rota = $('Rotear intencao').first().json;\nconst resultadoFerramenta = $input.first().json || {};\n\nif (rota.dominio === 'conversa') {\n  return [{\n    json: {\n      precisa_sintese_gemini: false,\n      resposta_texto: rota.resposta_pronta,\n      dados_execucao: null,\n    }\n  }];\n}\n\nfunction extrairErroFerramenta(res) {\n  if (!res) return 'sem resposta do módulo interno.';\n  if (typeof res.erro === 'string' && res.erro.trim()) return res.erro.trim();\n  const rawMsg = String(res.error?.message || res.message || '').trim();\n  if (rawMsg) {\n    let jsonPart = rawMsg.replace(/^[0-9]{3}\\s*-\\s*/, '').trim();\n    if ((jsonPart.startsWith('\"') && jsonPart.endsWith('\"')) || (jsonPart.startsWith(\"'\") && jsonPart.endsWith(\"'\"))) {\n      try { jsonPart = JSON.parse(jsonPart); } catch (e) {}\n    }\n    try {\n      const parsedErr = typeof jsonPart === 'string' ? JSON.parse(jsonPart) : jsonPart;\n      if (parsedErr?.erro) return String(parsedErr.erro);\n      if (parsedErr?.message) return String(parsedErr.message);\n    } catch (e) {\n      const m = String(jsonPart).match(/\\{[\\s\\S]*\\}/);\n      if (m) {\n        try {\n          const p2 = JSON.parse(m[0]);\n          if (p2?.erro) return String(p2.erro);\n        } catch (e2) {}\n      }\n    }\n    return rawMsg;\n  }\n  return 'não foi possível identificar o motivo da falha.';\n}\n\nif (rota.dominio === 'obsidian') {\n  if (resultadoFerramenta.error || !resultadoFerramenta.ok) {\n    const motivoObs = extrairErroFerramenta(resultadoFerramenta);\n    return [{\n      json: {\n        precisa_sintese_gemini: true,\n        modelo_gemini: req.modelo_gemini,\n        prompt_sintese: `Você é o ATA falando com ${req.sessao.nome}. O usuário pediu: ${JSON.stringify(rota.transcricao)}. O módulo do Obsidian informou: \"${motivoObs}\". Explique de forma natural e direta em português o que houve e peça o dado que faltou, se aplicável.`,\n        dados_execucao: { ok: false, erro: motivoObs },\n        pendencia_nova: null,\n      }\n    }];\n  }\n  return [{\n    json: {\n      precisa_sintese_gemini: false,\n      resposta_texto: String(resultadoFerramenta.resposta || 'Nota consultada.'),\n      dados_execucao: resultadoFerramenta,\n      pendencia_nova: null,\n    }\n  }];\n}\n\n// Dominio = notion ou pessoas\n\n// v0.6.1: pessoa citada no resultado (vira a \"última pessoa\" da conversa) e pendência quando faltou dado\nfunction pessoaCitada(res) {\n  if (rota.dominio !== 'pessoas' || !res || res.error || !res.ok) return undefined;\n  if (res.acao === 'apagar') return '';\n  if (res.pessoa && res.pessoa.nome) return String(res.pessoa.nome);\n  if (Array.isArray(res.pessoas) && res.pessoas.length === 1 && res.pessoas[0]?.nome) return String(res.pessoas[0].nome);\n  return undefined;\n}\n\nfunction statusFerramenta(res) {\n  const direto = Number(res?.error?.httpCode || res?.error?.status || res?.error?.statusCode || 0);\n  if (direto) return direto;\n  const m = String(res?.error?.message || res?.message || '').match(/^\\s*(\\d{3})\\b/);\n  return m ? Number(m[1]) : 0;\n}\n\nfunction montarPendencia(res, motivo) {\n  const body = rota.dominio === 'pessoas' ? rota.pessoas_body : rota.notion_body;\n  if (!body || !body.acao) return null;\n  const status = statusFerramenta(res);\n  const faltouDado = [400, 404].includes(status)\n    || (!status && /faltou|informe|n[aã]o encontrad/i.test(String(motivo || '')));\n  if (!faltouDado) return null;\n  const campos = {};\n  for (const [k, v] of Object.entries(body)) {\n    if (k === 'acao' || k === 'origem') continue;\n    if (v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)) continue;\n    campos[k] = v;\n  }\n  return { dominio: rota.dominio, acao: body.acao, campos, pergunta: '' };\n}\n\nconst emAndamento = Array.isArray(req.historico_conversa) && req.historico_conversa.length > 0;\nconst instrucaoContinuidade = emAndamento\n  ? 'A conversa já está em andamento: vá direto à resposta sem repetir cumprimentos iniciais (como \"Fala, Davidson\" ou \"Olá\") a cada mensagem.'\n  : '';\nconst nomeFonte = rota.dominio === 'pessoas' ? 'Memória de Pessoas (Obsidian)' : 'Notion';\nif (resultadoFerramenta.error || !resultadoFerramenta.ok) {\n  const motivoReal = extrairErroFerramenta(resultadoFerramenta);\n  const promptErroAmigavel = `Você é o ATA (Assistente de Trabalho Autônomo) falando com ${req.sessao.nome}.\n${instrucaoContinuidade}\nO usuário pediu: ${JSON.stringify(rota.transcricao)}\nAo tentar executar em ${nomeFonte}, o sistema retornou este aviso/pendência conhecida: \"${motivoReal}\"\n\nExplique em português do Brasil de forma direta, natural e prestativa o motivo e peça ao usuário exatamente a informação que faltou para você concluir a ação (por exemplo, a quem o dado se refere). Sem enrolação, sem termos técnicos de código e sem markdown (nada de asteriscos).`;\n\n  return [{\n    json: {\n      precisa_sintese_gemini: true,\n      modelo_gemini: req.modelo_gemini,\n      prompt_sintese: promptErroAmigavel,\n      dados_execucao: { ok: false, erro: motivoReal },\n      pendencia_nova: montarPendencia(resultadoFerramenta, motivoReal),\n    }\n  }];\n}\n\nconst promptSintese = `Você é o ATA (Assistente de Trabalho Autônomo) falando com ${req.sessao.nome}.\nResponda em português do Brasil de forma direta, natural e sem enrolação (ideal para ser lida e também falada em voz alta, sem markdown: nada de asteriscos, sublinhados, crases ou colchetes duplos de wikilinks).\n${instrucaoContinuidade}\nBaseie-se EXCLUSIVAMENTE nos dados reais retornados de ${nomeFonte} abaixo. Não invente informações.\nData de hoje: ${ctxPrompt.data_hoje}.\n\nPreferências:\n${ctxPrompt.preferencias.slice(0, 400)}\n\nPedido do usuário:\n${rota.transcricao}\n\nResultado de ${nomeFonte}:\n${JSON.stringify(resultadoFerramenta, null, 2).slice(0, 12000)}`;\n\nreturn [{\n  json: {\n    precisa_sintese_gemini: true,\n    modelo_gemini: req.modelo_gemini,\n    prompt_sintese: promptSintese,\n    dados_execucao: resultadoFerramenta,\n    pendencia_nova: null,\n    pessoa_citada: pessoaCitada(resultadoFerramenta),\n  }\n}];\n"
+        "jsCode": "\n// ===== Preparar resposta (v0.8.0): junta os resultados de todas as ações numa síntese única =====\nconst req = $('Validar token e entrada').first().json;\nconst ctxPrompt = $('Montar requisicao multimodal').first().json;\n\nconst resultados = $input.all()\n  .map(i => i.json)\n  .filter(r => r && r.ferramenta)\n  .sort((a, b) => a.idx - b.idx);\n\nif (!resultados.length) {\n  return [{\n    json: {\n      precisa_sintese_gemini: false,\n      resposta_texto: 'Não consegui executar o pedido agora. Tente novamente em instantes.',\n      dominio_final: 'conversa',\n      dominio_exibicao: 'conversa',\n      transcricao: String(req.texto_input || ''),\n      intencao: null,\n      dados_execucao: null,\n      acoes: [],\n      pendencia_nova: null,\n      pessoa_citada: null,\n      contexto_rota: {},\n    }\n  }];\n}\n\nconst primeiro = resultados[0];\nconst unica = resultados.length === 1;\nconst transcricao = primeiro.transcricao;\nconst excedentes = Number(primeiro.excedentes || 0);\nconst dominios = Array.from(new Set(resultados.map(r => r.dominio)));\nconst dominioFinal = dominios.length === 1 ? dominios[0] : 'multiplo';\nconst dominioExibicao = unica ? (primeiro.dominio_exibicao || primeiro.dominio) : dominioFinal;\n\nlet pessoaCitada = null;\nfor (const r of resultados) {\n  if (r.pessoa_citada !== null && r.pessoa_citada !== undefined) pessoaCitada = r.pessoa_citada;\n}\nconst comPendencia = resultados.find(r => r.pendencia);\n\nconst resumoAcoes = resultados.map(r => ({\n  ordem: r.idx + 1,\n  dominio: r.dominio,\n  acao: String(r.intencao?.acao || (r.ferramenta === 'conversa' ? 'responder' : '')),\n  trecho: r.trecho,\n  ok: Boolean(r.ok),\n  motivo: r.ok ? '' : r.motivo,\n}));\n\nconst comum = {\n  modelo_gemini: req.modelo_gemini,\n  dominio_final: dominioFinal,\n  dominio_exibicao: dominioExibicao,\n  transcricao,\n  intencao: unica ? primeiro.intencao : resultados.map(r => r.intencao),\n  dados_execucao: unica\n    ? (primeiro.ferramenta === 'conversa' ? null : (primeiro.ok ? primeiro.resultado : { ok: false, erro: primeiro.motivo }))\n    : resultados.map(r => (r.ok ? { ok: true, dados: r.resultado } : { ok: false, erro: r.motivo })),\n  acoes: resumoAcoes,\n  pendencia_nova: comPendencia ? comPendencia.pendencia : null,\n  pessoa_citada: pessoaCitada,\n  contexto_rota: primeiro.contexto_rota || {},\n};\n\nconst avisoExcedentes = excedentes\n  ? `O pedido tinha mais de 5 ações: ${excedentes} ficaram de fora. Avise o usuário para pedir essas de novo.`\n  : '';\n\n// 1) Só conversa: resposta direta, sem 2ª chamada ao Gemini\nif (resultados.every(r => r.ferramenta === 'conversa')) {\n  return [{ json: { ...comum, precisa_sintese_gemini: false, resposta_texto: resultados.map(r => r.resposta_pronta).filter(Boolean).join('\\n') } }];\n}\n\n// 2) Uma única leitura de nota do Obsidian com sucesso: o fluxo já devolve a resposta pronta\nif (unica && primeiro.ferramenta === 'obsidian' && primeiro.ok) {\n  return [{ json: { ...comum, precisa_sintese_gemini: false, resposta_texto: String(primeiro.resultado?.resposta || 'Nota consultada.') } }];\n}\n\n// 3) Síntese única com o Gemini\nconst emAndamento = Array.isArray(req.historico_conversa) && req.historico_conversa.length > 0;\nconst instrucaoContinuidade = emAndamento\n  ? 'A conversa já está em andamento: vá direto à resposta sem repetir cumprimentos iniciais (como \"Fala, Davidson\" ou \"Olá\") a cada mensagem.'\n  : '';\nconst FONTES = {\n  notion: 'Notion',\n  pessoas: 'Memória de Pessoas (Obsidian)',\n  obsidian: 'Notas do Obsidian',\n  conversa: 'Resposta direta do ATA',\n  bloqueio: 'Trava de segurança do ATA',\n};\n\nif (unica && !primeiro.ok) {\n  const promptErro = `Você é o ATA (Assistente de Trabalho Autônomo) falando com ${req.sessao.nome}.\n${instrucaoContinuidade}\nO usuário pediu: ${JSON.stringify(transcricao)}\nAo tentar executar em ${FONTES[primeiro.ferramenta] || primeiro.ferramenta}, o sistema retornou este aviso/pendência conhecida: \"${primeiro.motivo}\"\n\nExplique em português do Brasil de forma direta, natural e prestativa o motivo e peça ao usuário exatamente a informação que faltou para você concluir a ação (por exemplo, a quem o dado se refere). Sem enrolação, sem termos técnicos de código e sem markdown (nada de asteriscos).`;\n  return [{ json: { ...comum, precisa_sintese_gemini: true, prompt_sintese: promptErro } }];\n}\n\nconst orcamento = Math.floor(12000 / resultados.length);\nconst blocos = resultados.map(r => {\n  const cab = `Ação ${r.idx + 1}/${resultados.length} (${FONTES[r.ferramenta] || r.ferramenta}) - ${r.ok ? 'SUCESSO' : 'FALHOU'}`;\n  const trecho = r.trecho ? `Trecho do pedido: ${JSON.stringify(r.trecho)}` : '';\n  let corpo;\n  if (r.ferramenta === 'conversa') corpo = `Resposta direta: ${r.resposta_pronta}`;\n  else if (r.ok) corpo = `Dados retornados:\\n${JSON.stringify(r.resultado, null, 2).slice(0, orcamento)}`;\n  else corpo = `Motivo da falha: ${r.motivo}`;\n  return [cab, trecho, corpo].filter(Boolean).join('\\n');\n}).join('\\n\\n');\n\nconst instrucaoMultiplas = unica ? '' : `O pedido foi dividido em ${resultados.length} ações, executadas em ordem. Responda cobrindo TODAS, na mesma ordem, em poucas frases. Para cada ação que falhou, diga o motivo e peça exatamente o dado que faltou. Não diga que uma ação falhou se ela teve SUCESSO.`;\n\nconst promptSintese = `Você é o ATA (Assistente de Trabalho Autônomo) falando com ${req.sessao.nome}.\nResponda em português do Brasil de forma direta, natural e sem enrolação (ideal para ser lida e também falada em voz alta, sem markdown: nada de asteriscos, sublinhados, crases ou colchetes duplos de wikilinks).\n${instrucaoContinuidade}\nBaseie-se EXCLUSIVAMENTE nos resultados reais abaixo. Não invente informações.\n${instrucaoMultiplas}\n${avisoExcedentes}\nData de hoje: ${ctxPrompt.data_hoje}.\n\nPreferências:\n${String(ctxPrompt.preferencias || '').slice(0, 400)}\n\nPedido do usuário:\n${transcricao}\n\nResultados:\n${blocos}`;\n\nreturn [{ json: { ...comum, precisa_sintese_gemini: true, prompt_sintese: promptSintese } }];\n"
       }
     },
     {
@@ -735,7 +633,7 @@
         60
       ],
       "parameters": {
-        "jsCode": "\nconst req = $('Validar token e entrada').first().json;\nconst rota = $('Rotear intencao').first().json;\nconst prep = $('Preparar resposta').first().json;\n\nlet respostaTexto = prep.resposta_texto || '';\nif (prep.precisa_sintese_gemini) {\n  const gemResp = $input.first().json || {};\n  respostaTexto = ((gemResp.candidates?.[0]?.content?.parts || [])\n    .filter(p => !p.thought)\n    .map(p => p.text || '')\n    .join('') || '').trim() || 'Operação concluída com sucesso.';\n}\n\n// v0.6.1: remove marcações de markdown do texto exibido/falado\nrespostaTexto = respostaTexto\n  .replace(/\\*\\*|__/g, '')\n  .replace(/`+/g, '')\n  .replace(/^\\s*\\*\\s+/gm, '- ')\n  .trim();\n\n// v0.6.1: remove saudação repetida quando a conversa já está em andamento\nconst historicoRecebido = Array.isArray(req.historico_conversa) ? req.historico_conversa : [];\nif (historicoRecebido.length > 0) {\n  const primeiroNome = String(req.sessao?.nome || '').trim().split(/\\s+/)[0].replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n  const grupoNome = primeiroNome ? `(,?\\\\s*${primeiroNome})?` : '';\n  const reSaudacao = new RegExp(`^\\\\s*(fala|ol[aá]|oi|opa|e a[ií]|salve|bom dia|boa tarde|boa noite|tranquilo|tudo bem|tudo certo|beleza)(?![a-zà-ú0-9])${grupoNome}\\\\s*[.!?,]+\\\\s*`, 'i');\n  let semSaudacao = respostaTexto;\n  for (let i = 0; i < 3 && reSaudacao.test(semSaudacao); i++) {\n    semSaudacao = semSaudacao.replace(reSaudacao, '');\n  }\n  semSaudacao = semSaudacao.trim();\n  if (semSaudacao.length > 3) {\n    respostaTexto = semSaudacao.charAt(0).toUpperCase() + semSaudacao.slice(1);\n  }\n}\n\n// v0.6.1: contexto estruturado devolvido ao PWA (última pessoa + pendência)\nconst ctxEntrada = req.contexto_conversa || {};\nconst ultimaPessoa = prep.pessoa_citada !== undefined && prep.pessoa_citada !== null\n  ? String(prep.pessoa_citada)\n  : String(ctxEntrada.ultima_pessoa || '');\nlet pendenciaSaida = null;\nif (rota.dominio === 'conversa' && !rota.contexto_rota?.completou_pendencia) {\n  pendenciaSaida = ctxEntrada.pendencia || null; // conversa paralela não descarta a pendência\n} else if (prep.pendencia_nova) {\n  pendenciaSaida = { ...prep.pendencia_nova, pergunta: respostaTexto.slice(0, 300) };\n}\nconst memoria = {\n  mensagens_recebidas: historicoRecebido.length,\n  pendencia_recebida: Boolean(ctxEntrada.pendencia),\n  ultima_pessoa_recebida: Boolean(ctxEntrada.ultima_pessoa),\n  completou_pendencia: Boolean(rota.contexto_rota?.completou_pendencia),\n  usou_ultima_pessoa: Boolean(rota.contexto_rota?.usou_ultima_pessoa),\n};\nconst linhaMemoria = `Memória: ${memoria.mensagens_recebidas} msgs, pendência: ${memoria.pendencia_recebida ? 'sim' : 'não'}${memoria.completou_pendencia ? ' (completada)' : ''}, última pessoa: ${ctxEntrada.ultima_pessoa || '-'}${memoria.usou_ultima_pessoa ? ' (usada)' : ''}`;\n\nconst agoraSp = $now.setZone('America/Sao_Paulo');\nconst dataHoje = agoraSp.toFormat('yyyy-MM-dd');\nconst hora = agoraSp.toFormat('HH:mm:ss');\n\nconst registro = `\\n## ${hora} - ATA Web (${req.sessao.usuario} | ${req.canal})\\n- **Domínio:** ${rota.dominio}\\n- **Entrada:** ${rota.transcricao}\\n- **${linhaMemoria.replace(': ', ':** ')}\\n- **Resposta:**\\n\\n${respostaTexto}\\n`;\n\nconst ttsTextoLimpo = respostaTexto.replace(/\\[\\[|\\]\\]/g, '').replace(/[*_`#]/g, '').replace(/\\s+\\n/g, '\\n').trim();\n\nreturn [{\n  json: {\n    precisa_tts_ia: Boolean(req.voz_ia && ttsTextoLimpo),\n    modelo_tts: req.modelo_tts,\n    tts_texto: ttsTextoLimpo.slice(0, 1200),\n    resposta_texto: respostaTexto,\n    arquivo_historico: `/obsidian/ATA/Historico/${dataHoje}.md`,\n    registro,\n    payload_base: {\n      ok: true,\n      usuario: req.sessao.usuario,\n      canal: req.canal,\n      dominio: rota.dominio_exibicao || rota.dominio,\n      transcricao: rota.transcricao,\n      resposta: respostaTexto,\n      intencao: rota.intencao,\n      dados: prep.dados_execucao,\n      memoria,\n      contexto_conversa: { ultima_pessoa: ultimaPessoa, pendencia: pendenciaSaida },\n    }\n  }\n}];\n"
+        "jsCode": "\nconst req = $('Validar token e entrada').first().json;\nconst prep = $('Preparar resposta').first().json;\n\nlet respostaTexto = prep.resposta_texto || '';\nif (prep.precisa_sintese_gemini) {\n  const gemResp = $input.first().json || {};\n  respostaTexto = ((gemResp.candidates?.[0]?.content?.parts || [])\n    .filter(p => !p.thought)\n    .map(p => p.text || '')\n    .join('') || '').trim() || 'Operação concluída com sucesso.';\n}\n\n// v0.6.1: remove marcações de markdown do texto exibido/falado\nrespostaTexto = respostaTexto\n  .replace(/\\*\\*|__/g, '')\n  .replace(/`+/g, '')\n  .replace(/^\\s*\\*\\s+/gm, '- ')\n  .trim();\n\n// v0.6.1: remove saudação repetida quando a conversa já está em andamento\nconst historicoRecebido = Array.isArray(req.historico_conversa) ? req.historico_conversa : [];\nif (historicoRecebido.length > 0) {\n  const primeiroNome = String(req.sessao?.nome || '').trim().split(/\\s+/)[0].replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\n  const grupoNome = primeiroNome ? `(,?\\\\s*${primeiroNome})?` : '';\n  const reSaudacao = new RegExp(`^\\\\s*(fala|ol[aá]|oi|opa|e a[ií]|salve|bom dia|boa tarde|boa noite|tranquilo|tudo bem|tudo certo|beleza)(?![a-zà-ú0-9])${grupoNome}\\\\s*[.!?,]+\\\\s*`, 'i');\n  let semSaudacao = respostaTexto;\n  for (let i = 0; i < 3 && reSaudacao.test(semSaudacao); i++) {\n    semSaudacao = semSaudacao.replace(reSaudacao, '');\n  }\n  semSaudacao = semSaudacao.trim();\n  if (semSaudacao.length > 3) {\n    respostaTexto = semSaudacao.charAt(0).toUpperCase() + semSaudacao.slice(1);\n  }\n}\n\n// v0.6.1: contexto estruturado devolvido ao PWA (última pessoa + pendência)\nconst ctxEntrada = req.contexto_conversa || {};\nconst ultimaPessoa = prep.pessoa_citada !== undefined && prep.pessoa_citada !== null\n  ? String(prep.pessoa_citada)\n  : String(ctxEntrada.ultima_pessoa || '');\nlet pendenciaSaida = null;\nconst ctxRota = prep.contexto_rota || {};\nif (prep.dominio_final === 'conversa' && !ctxRota.completou_pendencia) {\n  pendenciaSaida = ctxEntrada.pendencia || null; // conversa paralela não descarta a pendência\n} else if (prep.pendencia_nova) {\n  pendenciaSaida = { ...prep.pendencia_nova, pergunta: respostaTexto.slice(0, 300) };\n}\nconst memoria = {\n  mensagens_recebidas: historicoRecebido.length,\n  pendencia_recebida: Boolean(ctxEntrada.pendencia),\n  ultima_pessoa_recebida: Boolean(ctxEntrada.ultima_pessoa),\n  completou_pendencia: Boolean(ctxRota.completou_pendencia),\n  usou_ultima_pessoa: Boolean(ctxRota.usou_ultima_pessoa),\n  acoes: Array.isArray(prep.acoes) ? prep.acoes.length : 0,\n};\nconst linhaMemoria = `Memória: ${memoria.mensagens_recebidas} msgs, pendência: ${memoria.pendencia_recebida ? 'sim' : 'não'}${memoria.completou_pendencia ? ' (completada)' : ''}, última pessoa: ${ctxEntrada.ultima_pessoa || '-'}${memoria.usou_ultima_pessoa ? ' (usada)' : ''}`;\n\nconst agoraSp = $now.setZone('America/Sao_Paulo');\nconst dataHoje = agoraSp.toFormat('yyyy-MM-dd');\nconst hora = agoraSp.toFormat('HH:mm:ss');\n\n// v0.8.0: uma linha por ação quando o pedido foi dividido\nconst acoesLog = Array.isArray(prep.acoes) && prep.acoes.length > 1\n  ? `- **Ações:**\\n${prep.acoes.map(a => `  - ${a.ordem}/${prep.acoes.length} ${a.dominio} ${a.acao} \"${a.trecho}\" → ${a.ok ? 'ok' : 'falhou: ' + a.motivo}`).join('\\n')}\\n`\n  : '';\n\nconst registro = `\\n## ${hora} - ATA Web (${req.sessao.usuario} | ${req.canal})\\n- **Domínio:** ${prep.dominio_final}\\n- **Entrada:** ${prep.transcricao}\\n${acoesLog}- **${linhaMemoria.replace(': ', ':** ')}\\n- **Resposta:**\\n\\n${respostaTexto}\\n`;\n\nconst ttsTextoLimpo = respostaTexto.replace(/\\[\\[|\\]\\]/g, '').replace(/[*_`#]/g, '').replace(/\\s+\\n/g, '\\n').trim();\n\nreturn [{\n  json: {\n    precisa_tts_ia: Boolean(req.voz_ia && ttsTextoLimpo),\n    modelo_tts: req.modelo_tts,\n    tts_texto: ttsTextoLimpo.slice(0, 1200),\n    resposta_texto: respostaTexto,\n    arquivo_historico: `/obsidian/ATA/Historico/${dataHoje}.md`,\n    registro,\n    payload_base: {\n      ok: true,\n      usuario: req.sessao.usuario,\n      canal: req.canal,\n      dominio: prep.dominio_exibicao || prep.dominio_final,\n      transcricao: prep.transcricao,\n      resposta: respostaTexto,\n      intencao: prep.intencao,\n      acoes: prep.acoes || [],\n      dados: prep.dados_execucao,\n      memoria,\n      contexto_conversa: { ultima_pessoa: ultimaPessoa, pendencia: pendenciaSaida },\n    }\n  }\n}];\n"
       }
     },
     {
@@ -866,6 +764,126 @@
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($('Montar payload final').first().json.resposta_final_json) }}",
         "options": {}
+      }
+    },
+    {
+      "id": "573a5d4e-02ae-4fac-a555-5805eadf2921",
+      "name": "Loop acoes",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3080,
+        60
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "b977081c-6db0-4760-ae5d-41c912a523be",
+      "name": "Qual ferramenta?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3300,
+        80
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "84bd32e2-74cf-4bb6-85dc-7b3de5695374",
+                    "leftValue": "={{ $json.ferramenta }}",
+                    "rightValue": "notion",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Notion"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "454fc3df-33ed-44af-9258-324b489b87aa",
+                    "leftValue": "={{ $json.ferramenta }}",
+                    "rightValue": "pessoas",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Pessoas"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0a78b076-ebd5-4aef-b898-10830712d9c6",
+                    "leftValue": "={{ $json.ferramenta }}",
+                    "rightValue": "obsidian",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Obsidian"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Resposta direta"
+        }
+      }
+    },
+    {
+      "id": "c645c733-62bf-4c88-bec2-aa13e7216ffc",
+      "name": "Registrar resultado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3760,
+        280
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\n// ===== Registrar resultado (v0.8.0): junta a ação do loop com o retorno do motor (1 item por vez) =====\nconst entrada = $json || {};\nlet acao = null;\ntry {\n  acao = $('Loop acoes').item.json;\n} catch (e) {\n  acao = null;\n}\n// Saída \"Resposta direta\" do Switch (conversa/bloqueio): o próprio item é a ação\nif (!acao || !acao.ferramenta) acao = entrada.ferramenta ? entrada : {};\n\nfunction extrairErroFerramenta(res) {\n  if (!res) return 'sem resposta do módulo interno.';\n  if (typeof res.erro === 'string' && res.erro.trim()) return res.erro.trim();\n  const rawMsg = String(res.error?.message || res.message || '').trim();\n  if (rawMsg) {\n    let jsonPart = rawMsg.replace(/^[0-9]{3}\\s*-\\s*/, '').trim();\n    if ((jsonPart.startsWith('\"') && jsonPart.endsWith('\"')) || (jsonPart.startsWith(\"'\") && jsonPart.endsWith(\"'\"))) {\n      try { jsonPart = JSON.parse(jsonPart); } catch (e) {}\n    }\n    try {\n      const parsedErr = typeof jsonPart === 'string' ? JSON.parse(jsonPart) : jsonPart;\n      if (parsedErr?.erro) return String(parsedErr.erro);\n      if (parsedErr?.message) return String(parsedErr.message);\n    } catch (e) {\n      const m = String(jsonPart).match(/\\{[\\s\\S]*\\}/);\n      if (m) {\n        try {\n          const p2 = JSON.parse(m[0]);\n          if (p2?.erro) return String(p2.erro);\n        } catch (e2) {}\n      }\n    }\n    return rawMsg;\n  }\n  return 'não foi possível identificar o motivo da falha.';\n}\n\nfunction statusFerramenta(res) {\n  const direto = Number(res?.error?.httpCode || res?.error?.status || res?.error?.statusCode || 0);\n  if (direto) return direto;\n  const m = String(res?.error?.message || res?.message || '').match(/^\\s*(\\d{3})\\b/);\n  return m ? Number(m[1]) : 0;\n}\n\n// Pessoa citada no resultado (vira a \"última pessoa\" da conversa); null = não citou ninguém\nfunction pessoaCitada(res) {\n  if (acao.ferramenta !== 'pessoas' || !res || res.error || !res.ok) return null;\n  if (res.acao === 'apagar') return '';\n  if (res.pessoa && res.pessoa.nome) return String(res.pessoa.nome);\n  if (Array.isArray(res.pessoas) && res.pessoas.length === 1 && res.pessoas[0]?.nome) return String(res.pessoas[0].nome);\n  return null;\n}\n\n// Pendência quando o motor recusou por falta de dado (400/404)\nfunction montarPendencia(res, motivo) {\n  const body = acao.ferramenta === 'pessoas' ? acao.pessoas_body : (acao.ferramenta === 'notion' ? acao.notion_body : null);\n  if (!body || !body.acao) return null;\n  const status = statusFerramenta(res);\n  const faltouDado = [400, 404].includes(status)\n    || (!status && /faltou|informe|n[aã]o encontrad/i.test(String(motivo || '')));\n  if (!faltouDado) return null;\n  const campos = {};\n  for (const [k, v] of Object.entries(body)) {\n    if (k === 'acao' || k === 'origem') continue;\n    if (v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)) continue;\n    campos[k] = v;\n  }\n  return { dominio: acao.ferramenta, acao: body.acao, campos, pergunta: '' };\n}\n\nconst base = {\n  idx: Number(acao.idx || 0),\n  total: Number(acao.total || 1),\n  excedentes: Number(acao.excedentes || 0),\n  ferramenta: acao.ferramenta || 'conversa',\n  dominio: acao.dominio || 'conversa',\n  dominio_exibicao: acao.dominio_exibicao || '',\n  transcricao: acao.transcricao || '',\n  trecho: acao.trecho || '',\n  intencao: acao.intencao || null,\n  contexto_rota: acao.contexto_rota || {},\n};\n\nif (base.ferramenta === 'conversa') {\n  return { json: { ...base, ok: true, resposta_pronta: acao.resposta_pronta || '', resultado: null, motivo: '', pendencia: null, pessoa_citada: null } };\n}\n\nif (base.ferramenta === 'bloqueio') {\n  return { json: { ...base, ok: false, resultado: null, motivo: acao.motivo || 'Ação bloqueada pela trava de segurança.', pendencia: null, pessoa_citada: null } };\n}\n\nconst res = entrada;\nconst ok = !res.error && Boolean(res.ok);\nconst motivo = ok ? '' : extrairErroFerramenta(res);\nreturn {\n  json: {\n    ...base,\n    ok,\n    resultado: ok ? res : null,\n    motivo,\n    pendencia: ok ? null : montarPendencia(res, motivo),\n    pessoa_citada: pessoaCitada(res),\n  }\n};\n"
       }
     }
   ],
@@ -1020,7 +1038,7 @@
         ],
         [
           {
-            "node": "Rotear intencao",
+            "node": "Rotear acoes",
             "type": "main",
             "index": 0
           }
@@ -1031,18 +1049,7 @@
       "main": [
         [
           {
-            "node": "Rotear intencao",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Rotear intencao": {
-      "main": [
-        [
-          {
-            "node": "Erro no roteamento?",
+            "node": "Rotear acoes",
             "type": "main",
             "index": 0
           }
@@ -1060,25 +1067,7 @@
         ],
         [
           {
-            "node": "Eh Notion?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Eh Notion?": {
-      "main": [
-        [
-          {
-            "node": "Chamar Motor Notion",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Eh Pessoas?",
+            "node": "Loop acoes",
             "type": "main",
             "index": 0
           }
@@ -1089,25 +1078,7 @@
       "main": [
         [
           {
-            "node": "Preparar resposta",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Eh Pessoas?": {
-      "main": [
-        [
-          {
-            "node": "Chamar Motor Pessoas",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Eh Obsidian?",
+            "node": "Registrar resultado",
             "type": "main",
             "index": 0
           }
@@ -1118,25 +1089,7 @@
       "main": [
         [
           {
-            "node": "Preparar resposta",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Eh Obsidian?": {
-      "main": [
-        [
-          {
-            "node": "Chamar Fluxo Obsidian",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Preparar resposta",
+            "node": "Registrar resultado",
             "type": "main",
             "index": 0
           }
@@ -1147,7 +1100,7 @@
       "main": [
         [
           {
-            "node": "Preparar resposta",
+            "node": "Registrar resultado",
             "type": "main",
             "index": 0
           }
@@ -1290,6 +1243,78 @@
         [
           {
             "node": "Responder PWA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rotear acoes": {
+      "main": [
+        [
+          {
+            "node": "Erro no roteamento?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop acoes": {
+      "main": [
+        [
+          {
+            "node": "Preparar resposta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Qual ferramenta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qual ferramenta?": {
+      "main": [
+        [
+          {
+            "node": "Chamar Motor Notion",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chamar Motor Pessoas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chamar Fluxo Obsidian",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar resultado": {
+      "main": [
+        [
+          {
+            "node": "Loop acoes",
             "type": "main",
             "index": 0
           }
