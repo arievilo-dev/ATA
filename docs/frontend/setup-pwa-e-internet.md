@@ -62,9 +62,12 @@ Na mesma rede Wi-Fi (PC ou celular), acesse com **`https://`** na porta **`8443`
 
 ### Modos de Voz na Interface
 - **Entrada por voz (`🎤`):** grava no aparelho, envia ao Gemini 3.5 Flash-Lite, exibe o texto transcrito no balão e executa a tarefa.
-- **Saída em voz (`🔊 Auto-voz`):**
-  - **Voz Rápida (Aparelho):** síntese nativa `pt-BR` do próprio celular/navegador (latência zero, sem consumo extra de API).
-  - **Voz IA (Gemini):** síntese neural com `gemini-3.8-flash-lite-tts` (voz `Orus`).
+- **Saída em voz (`Auto-voz` / `Mudo`)** *(desde a `v0.7.0`, só a voz do Gemini)*:
+  - **Auto-voz:** toda resposta vem com síntese neural `gemini-3.8-flash-lite-tts` (voz `Orus`), tocada automaticamente em `1.25x`.
+  - **Mudo:** nenhum áudio é gerado (resposta mais rápida e sem chamada extra de TTS); essas respostas ficam sem o botão **Ouvir**.
+  - **Parar:** enquanto o áudio toca, aparece **Parar voz** no topo e o **Ouvir** do balão vira **Parar**.
+  - **Sem áudio:** se o Gemini TTS falhar (ex.: pico 503), a resposta aparece só em texto com a indicação "sem áudio". Não existe fallback para a voz do aparelho.
+  - Mensagens restauradas após recarregar a página não guardam o áudio, então não mostram **Ouvir**.
 
 ---
 
