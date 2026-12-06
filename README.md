@@ -1,8 +1,8 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.6.0-blue)
+![Versão](https://img.shields.io/badge/versão-0.6.1-blue)
 
-> **Versão atual:** `0.6.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.6.1` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
@@ -104,6 +104,7 @@ Documentação complementar:
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.6.1`** | Memória de conversa confiável: contexto estruturado (`ultima_pessoa` + `pendencia`) enviado pelo PWA e mesclado por código no n8n (pronomes como "ela" e respostas curtas completam a ação pendente), exclusões nunca completadas automaticamente, remoção de markdown e de saudações repetidas, e indicador de memória no `Historico/`. |
 | **`0.6.0`** | Memória relacional de Pessoas no Obsidian (`ATA/Pessoas/` com YAML Frontmatter e wikilinks bidirecionais), memória curta da conversa ativa no PWA (com reset no botão Limpar) e respostas proativas quando faltam dados. |
 | **`0.5.1`** | Aceleração da reprodução da Voz IA (`1.25x`) mantendo o timbre natural e atualização das regras em `.agents/` (plano sempre em artefato e classificação SemVer obrigatória). |
 | **`0.5.0`** | Publicação oficial em `https://ata.arievilo-dev.com.br` via Cloudflare Tunnel + cabeçalhos de segurança no Caddy, consulta inteligente de "Hoje" (tarefas da rotina semanal + eventos datados + pendentes) e correção do prefixo falado no TTS. |
