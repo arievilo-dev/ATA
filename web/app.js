@@ -14,6 +14,7 @@
   const userBadge = document.getElementById('user-badge');
   const ttsToggle = document.getElementById('tts-toggle');
   const voiceMode = document.getElementById('voice-mode');
+  const clearBtn = document.getElementById('clear-btn');
   const logoutBtn = document.getElementById('logout-btn');
 
   const messagesEl = document.getElementById('messages');
@@ -306,6 +307,13 @@
       loginBtn.disabled = false;
       loginBtn.textContent = 'Entrar';
     }
+  });
+
+  clearBtn.addEventListener('click', () => {
+    if (busy) return;
+    stopSpeaking();
+    messagesEl.querySelectorAll('.msg').forEach((el) => el.remove());
+    if (emptyState) emptyState.classList.remove('hidden');
   });
 
   logoutBtn.addEventListener('click', () => {
