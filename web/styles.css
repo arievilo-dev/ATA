@@ -195,7 +195,7 @@ html, body {
   justify-content: flex-end;
 }
 
-.chip-btn, .voice-select, .icon-btn {
+.chip-btn, .icon-btn {
   background: var(--surface-2);
   color: var(--muted);
   border: 1px solid var(--border);
@@ -206,7 +206,7 @@ html, body {
   transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
 
-.chip-btn:hover, .icon-btn:hover, .voice-select:hover {
+.chip-btn:hover, .icon-btn:hover {
   color: var(--text);
   border-color: var(--border-strong);
 }
@@ -217,9 +217,14 @@ html, body {
   background: #323238;
 }
 
-.voice-select {
+.stop-voice-btn {
   color: var(--text);
-  outline: none;
+  border-color: var(--border-strong);
+  background: #3a2a2a;
+}
+
+.stop-voice-btn:hover {
+  background: #4a3030;
 }
 
 /* MESSAGES */
@@ -335,6 +340,16 @@ html, body {
 
 .speak-again-btn:hover {
   opacity: 1;
+}
+
+.speak-again-btn.playing {
+  opacity: 1;
+  font-weight: 600;
+}
+
+.audio-missing {
+  font-size: 0.72rem;
+  opacity: 0.6;
 }
 
 /* RECORDING BAR */

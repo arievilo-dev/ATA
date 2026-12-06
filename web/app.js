@@ -16,7 +16,7 @@
   const statusOrb = document.getElementById('status-orb');
   const userBadge = document.getElementById('user-badge');
   const ttsToggle = document.getElementById('tts-toggle');
-  const voiceMode = document.getElementById('voice-mode');
+  const stopVoiceBtn = document.getElementById('stop-voice-btn');
   const clearBtn = document.getElementById('clear-btn');
   const logoutBtn = document.getElementById('logout-btn');
 
@@ -38,6 +38,8 @@
   let chatContext = loadContext();
   let busy = false;
   let currentAudio = null;
+  let currentAudioUrl = null;
+  let currentSpeakBtn = null;
 
   let mediaRecorder = null;
   let mediaStream = null;
@@ -66,12 +68,15 @@
     else localStorage.removeItem(SESSION_KEY);
   }
 
+  // Só existe a voz do Gemini: a preferência antiga "voiceMode" é descartada na primeira carga
   function loadPrefs() {
+    let saved = {};
     try {
-      return Object.assign({ autoTts: true, voiceMode: 'nativa' }, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'));
-    } catch (_) {
-      return { autoTts: true, voiceMode: 'nativa' };
-    }
+      saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {};
+    } catch (_) {}
+    const p = { autoTts: saved.autoTts !== false };
+    if ('voiceMode' in saved) localStorage.setItem(PREFS_KEY, JSON.stringify(p));
+    return p;
   }
 
   function savePrefs() {
@@ -134,7 +139,6 @@
   function syncUiState() {
     ttsToggle.classList.toggle('active', prefs.autoTts);
     ttsToggle.textContent = prefs.autoTts ? 'Auto-voz' : 'Mudo';
-    voiceMode.value = prefs.voiceMode;
 
     if (session) {
       loginView.classList.add('hidden');
@@ -153,14 +157,23 @@
     micBtn.disabled = state;
   }
 
+  // Volta os botões de voz ao estado parado e libera o áudio atual
+  function resetSpeakingUi() {
+    if (currentSpeakBtn) {
+      currentSpeakBtn.textContent = 'Ouvir';
+      currentSpeakBtn.classList.remove('playing');
+      currentSpeakBtn = null;
+    }
+    if (currentAudioUrl && currentAudioUrl.startsWith('blob:')) URL.revokeObjectURL(currentAudioUrl);
+    currentAudioUrl = null;
+    currentAudio = null;
+    stopVoiceBtn.classList.add('hidden');
+  }
+
   function stopSpeaking() {
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    if (currentAudio) {
-      currentAudio.pause();
-      currentAudio = null;
-    }
+    const audio = currentAudio;
+    resetSpeakingUi();
+    if (audio) audio.pause();
   }
 
   // Converte PCM 16-bit mono (audio/L16;rate=24000 retornado pelo Gemini TTS) em WAV reproduzível no navegador
@@ -195,41 +208,43 @@
     return URL.createObjectURL(blob);
   }
 
-  function speakText(text, audioB64, audioMime) {
+  // Toca somente o áudio do Gemini TTS (sem voz nativa do aparelho)
+  function speakText(audioB64, audioMime, speakBtn) {
     stopSpeaking();
-    if (!text) return;
+    if (!audioB64) return;
 
-    if (audioB64) {
-      try {
-        const rateMatch = String(audioMime || '').match(/rate=(\d+)/);
-        const rate = rateMatch ? Number(rateMatch[1]) : 24000;
-        const wavUrl = String(audioMime || '').includes('L16')
-          ? pcmBase64ToWavUrl(audioB64, rate)
-          : `data:${audioMime || 'audio/wav'};base64,${audioB64}`;
-        currentAudio = new Audio(wavUrl);
-        currentAudio.playbackRate = 1.25;
-        currentAudio.preservesPitch = true;
-        currentAudio.play().catch(() => speakBrowserNative(text));
-        return;
-      } catch (_) {}
+    try {
+      const rateMatch = String(audioMime || '').match(/rate=(\d+)/);
+      const rate = rateMatch ? Number(rateMatch[1]) : 24000;
+      const url = String(audioMime || '').includes('L16')
+        ? pcmBase64ToWavUrl(audioB64, rate)
+        : `data:${audioMime || 'audio/wav'};base64,${audioB64}`;
+      const audio = new Audio(url);
+      audio.playbackRate = 1.25;
+      audio.preservesPitch = true;
+
+      currentAudio = audio;
+      currentAudioUrl = url;
+      currentSpeakBtn = speakBtn || null;
+      if (currentSpeakBtn) {
+        currentSpeakBtn.textContent = 'Parar';
+        currentSpeakBtn.classList.add('playing');
+      }
+      stopVoiceBtn.classList.remove('hidden');
+
+      const finish = () => {
+        if (currentAudio === audio) resetSpeakingUi();
+      };
+      audio.addEventListener('ended', finish);
+      audio.addEventListener('pause', finish);
+      audio.addEventListener('error', finish);
+      audio.play().catch(finish);
+    } catch (_) {
+      resetSpeakingUi();
     }
-    speakBrowserNative(text);
   }
 
-  function speakBrowserNative(text) {
-    if (!('speechSynthesis' in window)) return;
-    const clean = String(text).replace(/[*_`#]/g, '');
-    const utter = new SpeechSynthesisUtterance(clean);
-    utter.lang = 'pt-BR';
-    utter.rate = 1.05;
-    const voices = window.speechSynthesis.getVoices();
-    const ptVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('pt-br'))
-      || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('pt'));
-    if (ptVoice) utter.voice = ptVoice;
-    window.speechSynthesis.speak(utter);
-  }
-
-  function appendMessage({ role, text, metaLabel, isError, audioB64, audioMime, hint }) {
+  function appendMessage({ role, text, metaLabel, isError, audioB64, audioMime, hint, audioMissing }) {
     if (emptyState) emptyState.classList.add('hidden');
     if (role === 'assistant') text = stripMarkdown(text);
 
@@ -243,13 +258,23 @@
     labelSpan.textContent = metaLabel || (role === 'user' ? 'Você' : 'ATA');
     meta.appendChild(labelSpan);
 
-    if (role === 'assistant' && !isError && text) {
-      const speakBtn = document.createElement('button');
+    let speakBtn = null;
+    if (role === 'assistant' && !isError && text && audioB64) {
+      speakBtn = document.createElement('button');
       speakBtn.type = 'button';
       speakBtn.className = 'speak-again-btn';
       speakBtn.textContent = 'Ouvir';
-      speakBtn.addEventListener('click', () => speakText(text, audioB64, audioMime));
+      speakBtn.addEventListener('click', () => {
+        if (currentSpeakBtn === speakBtn) stopSpeaking();
+        else speakText(audioB64, audioMime, speakBtn);
+      });
       meta.appendChild(speakBtn);
+    } else if (role === 'assistant' && !isError && text && audioMissing) {
+      const missing = document.createElement('span');
+      missing.className = 'audio-missing';
+      missing.textContent = 'sem áudio';
+      missing.title = 'A voz do Gemini não foi gerada para esta resposta.';
+      meta.appendChild(missing);
     }
 
     const body = document.createElement('div');
@@ -259,6 +284,7 @@
     el.appendChild(body);
     messagesEl.appendChild(el);
     messagesEl.scrollTop = messagesEl.scrollHeight;
+    body.speakBtn = speakBtn;
     return body;
   }
 
@@ -287,7 +313,7 @@
           texto,
           audio_base64: audioBase64,
           audio_mime: audioMime,
-          voz_ia: prefs.autoTts && prefs.voiceMode === 'ia',
+          voz_ia: prefs.autoTts,
           historico_conversa: chatHistory.slice(-MAX_HISTORY_ITEMS),
           contexto_conversa: chatContext,
         }),
@@ -324,13 +350,15 @@
         ? `Memória: ${mem.mensagens_recebidas} msgs, pendência: ${mem.pendencia_recebida ? 'sim' : 'não'}${mem.completou_pendencia ? ' (completada)' : ''}, última pessoa: ${mem.usou_ultima_pessoa ? 'usada' : (mem.ultima_pessoa_recebida ? 'sim' : 'não')}`
         : 'Memória: o servidor não informou (workflow antigo publicado?)';
       if (window.console && console.debug) console.debug('[ATA]', memHint);
-      appendMessage({
+      const vozPedida = prefs.autoTts;
+      const respostaBody = appendMessage({
         role: 'assistant',
         text: data.resposta,
         metaLabel: domLabel,
         audioB64: data.audio_resposta_base64,
         audioMime: data.audio_resposta_mime,
         hint: memHint,
+        audioMissing: vozPedida && !data.audio_resposta_base64,
       });
 
       // O servidor devolve o contexto atualizado: pendência some quando a ação é concluída
@@ -350,8 +378,8 @@
       }
       saveHistory();
 
-      if (prefs.autoTts) {
-        speakText(data.resposta, data.audio_resposta_base64, data.audio_resposta_mime);
+      if (prefs.autoTts && data.audio_resposta_base64) {
+        speakText(data.audio_resposta_base64, data.audio_resposta_mime, respostaBody.speakBtn);
       }
     } catch (err) {
       thinkingBody.parentElement.remove();
@@ -418,10 +446,7 @@
     syncUiState();
   });
 
-  voiceMode.addEventListener('change', () => {
-    prefs.voiceMode = voiceMode.value;
-    savePrefs();
-  });
+  stopVoiceBtn.addEventListener('click', stopSpeaking);
 
   // ENVIO DE TEXTO
   function triggerSendText() {
