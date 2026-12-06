@@ -13,10 +13,10 @@ services:
       - ollama_data:/root/.ollama
     restart: unless-stopped
 
-  vault-init: # roda uma vez e sai: cria a estrutura inicial do vault (sem sobrescrever notas existentes)
+  vault-init: # roda uma vez e sai: cria subpastas e arquivos novos do template sem sobrescrever notas existentes
     image: alpine
     container_name: ata-vault-init
-    command: [ "/bin/sh", "-c", "cp -rn /template/. /vault/ && chown -R 1000:1000 /vault && echo 'vault pronto'" ]
+    command: [ "/bin/sh", "-c", "cd /template && find . -type d -exec mkdir -p /vault/{} \\; && find . -type f -exec cp -n {} /vault/{} \\; ; chown -R 1000:1000 /vault && echo 'vault pronto'" ]
     volumes:
       - ./vault-template/ATA:/template:ro
       - ata_vault:/vault
