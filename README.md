@@ -1,8 +1,8 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.7.0-blue)
+![Versão](https://img.shields.io/badge/versão-0.8.0-blue)
 
-> **Versão atual:** `0.7.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.8.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
@@ -88,11 +88,33 @@ Depois, abra cada workflow em `http://IP_LOCAL:5678` e clique em **Publish**.
 | Fluxo | Endpoint | Função |
 | :--- | :--- | :--- |
 | `ATA - Autenticacao Web` | `POST /webhook/ata/auth/login` | Valida `usuarios-ata.json` e emite token assinado (30 dias) para o PWA. |
-| `ATA - Assistente Unificado (Web e Voz)` | `POST /webhook/ata/assistente` | Valida token, transcreve áudio multimodal, orquestra Notion/Pessoas/Obsidian/Conversa, gera TTS opcional e grava histórico. |
+| `ATA - Assistente Unificado (Web e Voz)` | `POST /webhook/ata/assistente` | **Orquestrador main:** valida token, transcreve áudio, divide o pedido em até 5 ações, executa cada uma no motor certo (Notion/Pessoas/Obsidian/Conversa), sintetiza uma resposta única, gera TTS opcional e grava histórico. |
 | `ATA - Memoria de Pessoas (Obsidian)` | `POST /webhook/ata/pessoas` | Cria, atualiza (com vínculo bidirecional `[[...]]`) e consulta pessoas em `ATA/Pessoas/*.md`. |
 | `ATA - Notion CRUD e Mapeamento` | `POST /webhook/ata/notion` | Motor direto de CRUD e mapeamento do Notion com blocklist de segurança. |
 | `ATA - Notion Assistente (IA)` | `POST /webhook/ata/notion/comando` | Webhook local direto de comandos em texto para o Notion. |
 | `ATA - Ler nota do Obsidian` | `POST /webhook/ata` | Consulta notas específicas do vault com Gemini. |
+
+### Orquestrador main (múltiplas ações)
+
+O `ATA - Assistente Unificado` é o nó main: ele só planeja e distribui. Cada motor faz **uma única tarefa** por chamada.
+
+```mermaid
+flowchart LR
+  G["Gemini planeja<br/>lista de ações"] --> R[Rotear acoes]
+  R --> L{{"Loop acoes<br/>(1 por vez, em ordem)"}}
+  L -->|próxima| S{Qual ferramenta?}
+  S -->|notion| N[Motor Notion]
+  S -->|pessoas| P[Motor Pessoas]
+  S -->|obsidian| O[Fluxo Obsidian]
+  S -->|resposta direta| RR
+  N & P & O --> RR[Registrar resultado] --> L
+  L -->|terminou| F["Síntese única + TTS + Historico"]
+```
+
+- **Exemplo:** "altera a tarefa X para fazer e a tarefa Y para feito" vira 2 chamadas ao motor do Notion e uma resposta só.
+- **Limite:** 5 ações por mensagem. Se uma falhar, as outras continuam feitas e o ATA diz o que faltou.
+- **Exclusão:** cada `apagar` só passa se o verbo (apagar/remover/excluir) estiver no trecho da própria ação.
+- **Adicionar uma ferramenta nova:** crie o fluxo com webhook próprio (uma tarefa só) e, no main, (1) descreva o domínio no prompt de `Montar requisicao multimodal`, (2) monte o `body` em `Rotear acoes`, (3) adicione uma regra no Switch `Qual ferramenta?` e (4) ligue um nó HTTP dessa saída até `Registrar resultado`.
 
 Documentação complementar:
 - [docs/frontend/setup-pwa-e-internet.md](docs/frontend/setup-pwa-e-internet.md)
@@ -104,6 +126,7 @@ Documentação complementar:
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.8.0`** | Orquestrador main com múltiplas ações: o pedido é dividido em até 5 ações executadas em sequência (Loop + Switch por ferramenta no n8n), com síntese única, falha parcial reportada, trava de exclusão por trecho e registro de cada ação no `Historico/`. |
 | **`0.7.0`** | Voz única do Gemini (remoção da "Voz Rápida" do aparelho e do seletor de voz) e controle para parar a resposta em áudio (botão **Parar voz** no topo e **Parar** no balão). |
 | **`0.6.1`** | Memória de conversa confiável: contexto estruturado (`ultima_pessoa` + `pendencia`) enviado pelo PWA e mesclado por código no n8n (pronomes como "ela" e respostas curtas completam a ação pendente), exclusões nunca completadas automaticamente, remoção de markdown e de saudações repetidas, e indicador de memória no `Historico/`. |
 | **`0.6.0`** | Memória relacional de Pessoas no Obsidian (`ATA/Pessoas/` com YAML Frontmatter e wikilinks bidirecionais), memória curta da conversa ativa no PWA (com reset no botão Limpar) e respostas proativas quando faltam dados. |
