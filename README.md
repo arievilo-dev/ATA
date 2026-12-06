@@ -1,8 +1,8 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.4.0-blue)
+![Versão](https://img.shields.io/badge/versão-0.4.1-blue)
 
-> **Versão atual:** `0.4.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.4.1` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
@@ -100,6 +100,7 @@ Documentação complementar:
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.4.1`** | Refinamento visual do PWA: botão de limpar conversa da tela, remoção de emojis, tema em tons de grafite, logo central ampliada e selos das integrações ativas (Obsidian e Notion). |
 | **`0.4.0`** | Interface Web/PWA instalável (`web/`), gateway HTTPS Caddy, login multiusuário/IoT via `usuarios-ata.json`, entrada por voz com transcrição multimodal Gemini, respostas faladas (TTS nativo e Gemini TTS) e preparação para Tailscale Funnel / Cloudflare Tunnel. |
 | **`0.3.0`** | Integração completa com Notion (mapeamento, CRUD em páginas/databases, eventos fora da rotina e blocklist de segurança) e migração da IA para Google AI (`Gemini 3.5 Flash-Lite`). |
 | **`0.2.0`** | Vault dedicado (`ata_vault`), template inicial do Obsidian e primeiro fluxo do n8n lendo notas e gravando histórico diário. |
