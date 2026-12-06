@@ -48,3 +48,12 @@ As mensagens de commit devem seguir rigorosamente o padrão **Conventional Commi
 ## 4. Limite de Tamanho da Mensagem
 - A mensagem do commit **NUNCA deve ultrapassar 50 caracteres** no total (incluindo tipo, escopo e descrição).
 - Seja direto e conciso para manter a mensagem dentro do limite estrito de 50 caracteres.
+
+---
+
+## 5. Versionamento Semântico (SemVer `X.Y.Z`)
+- O projeto utiliza **Semantic Versioning (`MAJOR.MINOR.PATCH`)** mantido oficialmente no `README.md` (e em tags Git `vX.Y.Z` quando solicitado):
+  - **`MAJOR` (`X`)**: mudanças incompatíveis de arquitetura ou marco `1.0.0` de produção estável (permanece `0` durante a fase de MVP).
+  - **`MINOR` (`Y`)**: adição de novas funcionalidades ou integrações retrocompatíveis (`feat`).
+  - **`PATCH` (`Z`)**: correções de bugs, ajustes operacionais de infra/build ou melhorias sem nova funcionalidade (`fix`, `build`, `perf`).
+- Sempre que o usuário solicitar fechar/publicar uma nova entrega com commits, verifique se a versão em `README.md` (e seu histórico resumido) deve ser incrementada conforme o escopo das mudanças aprovadas.
