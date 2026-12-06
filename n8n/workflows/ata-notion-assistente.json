@@ -247,7 +247,10 @@
         "options": {
           "timeout": 60000
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
     },
     {
       "id": "40280135-ee1a-42f4-89dc-6b716ea88ce6",
@@ -409,7 +412,10 @@
         "options": {
           "timeout": 60000
         }
-      }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1500
     },
     {
       "id": "8ad8ec5a-e4a5-4adc-b7ff-31951605cb98",
