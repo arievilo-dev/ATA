@@ -1,0 +1,18 @@
+{
+  "name": "ATA — Assistente de Trabalho Autônomo",
+  "short_name": "ATA",
+  "description": "Interface de voz e linguagem natural do ATA",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

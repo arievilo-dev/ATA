@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ATA — Assistente Autônomo</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- TELA DE LOGIN -->
+  <section id="login-view" class="view hidden">
+    <div class="login-card">
+      <div class="brand-header">
+        <img src="/icon.svg" alt="ATA" class="brand-logo" />
+        <div>
+          <h1>ATA</h1>
+          <p class="subtitle">Assistente de Trabalho Autônomo</p>
+        </div>
+      </div>
+
+      <form id="login-form" autocomplete="on">
+        <label for="login-user">Usuário</label>
+        <input id="login-user" name="username" type="text" autocomplete="username" placeholder="ex.: arievilo" required />
+
+        <label for="login-pass">Senha</label>
+        <input id="login-pass" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required />
+
+        <div id="login-error" class="alert-error hidden"></div>
+
+        <button id="login-btn" type="submit" class="btn-primary">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- TELA PRINCIPAL DO ASSISTENTE -->
+  <section id="chat-view" class="view hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="orb" id="status-orb"></span>
+        <div>
+          <div class="topbar-title">ATA</div>
+          <div class="topbar-user" id="user-badge">—</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <button id="tts-toggle" type="button" class="chip-btn active" title="Ativar/desativar fala automática das respostas">
+          🔊 Auto-voz
+        </button>
+        <select id="voice-mode" class="voice-select" title="Escolha o motor de voz">
+          <option value="nativa">Voz Rápida (Aparelho)</option>
+          <option value="ia">Voz IA (Gemini)</option>
+        </select>
+        <button id="logout-btn" type="button" class="icon-btn" title="Sair da conta">Sair</button>
+      </div>
+    </header>
+
+    <main id="messages" class="messages">
+      <div id="empty-state" class="empty-state">
+        <img src="/icon.svg" alt="ATA" class="empty-logo" />
+        <h2>Pronto para ajudar.</h2>
+        <p>Digite ou toque no microfone para falar com seu Notion e Obsidian.</p>
+        <div class="suggestions">
+          <button type="button" class="suggestion-chip" data-prompt="Quais eventos fora da rotina tenho nos próximos 7 dias?">
+            📅 Eventos fora da rotina (7 dias)
+          </button>
+          <button type="button" class="suggestion-chip" data-prompt="O que tem pendente em STAND-BY no meu calendário?">
+            📋 Pendências em STAND-BY
+          </button>
+          <button type="button" class="suggestion-chip" data-prompt="Quais são minhas preferências salvas no Obsidian?">
+            🧠 Consultar preferências
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Barra de gravação ativa -->
+    <div id="recording-bar" class="recording-bar hidden">
+      <div class="rec-indicator">
+        <span class="rec-dot"></span>
+        <span id="rec-timer">00:00</span>
+        <span class="rec-label">Ouvindo...</span>
+      </div>
+      <div class="rec-actions">
+        <button id="rec-cancel" type="button" class="btn-ghost">Cancelar</button>
+        <button id="rec-send" type="button" class="btn-send-rec">Enviar áudio</button>
+      </div>
+    </div>
+
+    <!-- Barra de entrada -->
+    <footer id="composer-bar" class="composer">
+      <button id="mic-btn" type="button" class="mic-btn" title="Gravar comando de voz">
+        🎤
+      </button>
+      <textarea
+        id="chat-input"
+        rows="1"
+        placeholder="Peça algo ao ATA..."
+      ></textarea>
+      <button id="send-btn" type="button" class="send-btn" title="Enviar mensagem">
+        ➤
+      </button>
+    </footer>
+  </section>
+
+  <script src="/app.js"></script>
+</body>
+</html>
