@@ -1,5 +1,7 @@
 const CACHE_NAME = 'ata-pwa-v0.7.0';
-const SHELL_ASSETS = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.webmanifest', '/icon.svg'];
+// Mantenha o ?v= igual ao do index.html (Cloudflare guarda .js/.css por URL)
+const ASSET_VERSION = '0.7.0';
+const SHELL_ASSETS = ['/', '/index.html', `/styles.css?v=${ASSET_VERSION}`, `/app.js?v=${ASSET_VERSION}`, '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -20,8 +22,10 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
     return;
   }
+  // Sempre revalida com o servidor (no-cache); o cache local só é usado offline
+  const fresh = new Request(event.request.url, { cache: 'no-cache', credentials: 'same-origin' });
   event.respondWith(
-    fetch(event.request)
+    fetch(fresh)
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));

@@ -32,6 +32,22 @@
   const recCancel = document.getElementById('rec-cancel');
   const recSend = document.getElementById('rec-send');
 
+  // Se o HTML e o JS estiverem em versões diferentes (cache), avisa em vez de deixar a tela vazia
+  const requiredEls = {
+    loginView, chatView, loginForm, loginUser, loginPass, loginBtn, loginError,
+    statusOrb, userBadge, ttsToggle, stopVoiceBtn, clearBtn, logoutBtn,
+    messagesEl, chatInput, sendBtn, micBtn, recordingBar, composerBar, recTimer, recCancel, recSend,
+  };
+  const missingEls = Object.keys(requiredEls).filter((k) => !requiredEls[k]);
+  if (missingEls.length) {
+    console.error('[ATA] Elementos ausentes no HTML (versões misturadas em cache?):', missingEls.join(', '));
+    const notice = document.createElement('div');
+    notice.style.cssText = 'padding:2rem;color:#e1e1e6;font-family:sans-serif;text-align:center';
+    notice.textContent = 'O ATA foi atualizado, mas parte dos arquivos antigos ficou em cache. Recarregue a página (Ctrl + Shift + R) ou limpe os dados do site.';
+    document.body.prepend(notice);
+    return;
+  }
+
   let session = loadSession();
   let prefs = loadPrefs();
   let chatHistory = loadHistory();
