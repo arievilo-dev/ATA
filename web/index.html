@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#090d16" />
+  <meta name="theme-color" content="#121214" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>ATA — Assistente Autônomo</title>
@@ -51,10 +51,10 @@
 
       <div class="topbar-controls">
         <button id="clear-btn" type="button" class="chip-btn" title="Limpar conversa da tela (o histórico continua salvo)">
-          🧹 Limpar
+          Limpar
         </button>
         <button id="tts-toggle" type="button" class="chip-btn active" title="Ativar/desativar fala automática das respostas">
-          🔊 Auto-voz
+          Auto-voz
         </button>
         <select id="voice-mode" class="voice-select" title="Escolha o motor de voz">
           <option value="nativa">Voz Rápida (Aparelho)</option>
@@ -68,17 +68,25 @@
       <div id="empty-state" class="empty-state">
         <img src="/icon.svg" alt="ATA" class="empty-logo" />
         <h2>Pronto para ajudar.</h2>
-        <p>Digite ou toque no microfone para falar com seu Notion e Obsidian.</p>
-        <div class="suggestions">
-          <button type="button" class="suggestion-chip" data-prompt="Quais eventos fora da rotina tenho nos próximos 7 dias?">
-            📅 Eventos fora da rotina (7 dias)
-          </button>
-          <button type="button" class="suggestion-chip" data-prompt="O que tem pendente em STAND-BY no meu calendário?">
-            📋 Pendências em STAND-BY
-          </button>
-          <button type="button" class="suggestion-chip" data-prompt="Quais são minhas preferências salvas no Obsidian?">
-            🧠 Consultar preferências
-          </button>
+        <p>Digite ou use o microfone para interagir com suas ferramentas.</p>
+        <div class="integrations" aria-label="Integrações conectadas">
+          <div class="integration-badge" title="Obsidian conectado">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 19 7 21 15 13 22 5 17 4 9 12 2"></polygon>
+              <polyline points="12 2 10 11 13 22"></polyline>
+              <polyline points="10 11 19 7"></polyline>
+            </svg>
+            <span>Obsidian</span>
+          </div>
+          <div class="integration-badge" title="Notion conectado">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 5.5L15.5 4l4.5 2v12.5L8.5 20 4 18V5.5z"></path>
+              <path d="M8.5 8.5v7"></path>
+              <path d="M8.5 8.5l5.5 7"></path>
+              <path d="M14 8.5v7"></path>
+            </svg>
+            <span>Notion</span>
+          </div>
         </div>
       </div>
     </main>
@@ -88,26 +96,34 @@
       <div class="rec-indicator">
         <span class="rec-dot"></span>
         <span id="rec-timer">00:00</span>
-        <span class="rec-label">Ouvindo...</span>
+        <span class="rec-label">Gravando áudio</span>
       </div>
       <div class="rec-actions">
         <button id="rec-cancel" type="button" class="btn-ghost">Cancelar</button>
-        <button id="rec-send" type="button" class="btn-send-rec">Enviar áudio</button>
+        <button id="rec-send" type="button" class="btn-send-rec">Enviar</button>
       </div>
     </div>
 
     <!-- Barra de entrada -->
     <footer id="composer-bar" class="composer">
-      <button id="mic-btn" type="button" class="mic-btn" title="Gravar comando de voz">
-        🎤
+      <button id="mic-btn" type="button" class="mic-btn" aria-label="Gravar comando de voz" title="Gravar comando de voz">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+          <path d="M5 10v1a7 7 0 0 0 14 0v-1"></path>
+          <line x1="12" y1="18" x2="12" y2="22"></line>
+          <line x1="8" y1="22" x2="16" y2="22"></line>
+        </svg>
       </button>
       <textarea
         id="chat-input"
         rows="1"
-        placeholder="Peça algo ao ATA..."
+        placeholder="Mensagem para o ATA..."
       ></textarea>
-      <button id="send-btn" type="button" class="send-btn" title="Enviar mensagem">
-        ➤
+      <button id="send-btn" type="button" class="send-btn" aria-label="Enviar mensagem" title="Enviar mensagem">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
       </button>
     </footer>
   </section>

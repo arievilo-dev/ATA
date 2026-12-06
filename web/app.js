@@ -75,7 +75,7 @@
 
   function syncUiState() {
     ttsToggle.classList.toggle('active', prefs.autoTts);
-    ttsToggle.textContent = prefs.autoTts ? '🔊 Auto-voz' : '🔇 Mudo';
+    ttsToggle.textContent = prefs.autoTts ? 'Auto-voz' : 'Mudo';
     voiceMode.value = prefs.voiceMode;
 
     if (session) {
@@ -185,7 +185,7 @@
       const speakBtn = document.createElement('button');
       speakBtn.type = 'button';
       speakBtn.className = 'speak-again-btn';
-      speakBtn.textContent = '🔊 Ouvir';
+      speakBtn.textContent = 'Ouvir';
       speakBtn.addEventListener('click', () => speakText(text, audioB64, audioMime));
       meta.appendChild(speakBtn);
     }
@@ -207,7 +207,7 @@
 
     let userBodyEl = null;
     if (audioBase64) {
-      userBodyEl = appendMessage({ role: 'user', text: 'Transcrevendo áudio...', metaLabel: '🎤 Áudio enviado' });
+      userBodyEl = appendMessage({ role: 'user', text: 'Transcrevendo áudio...', metaLabel: 'Áudio' });
     } else {
       appendMessage({ role: 'user', text: texto, metaLabel: 'Você' });
     }
@@ -355,13 +355,6 @@
   chatInput.addEventListener('input', () => {
     chatInput.style.height = 'auto';
     chatInput.style.height = `${Math.min(chatInput.scrollHeight, 130)}px`;
-  });
-
-  document.querySelectorAll('.suggestion-chip').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const p = btn.getAttribute('data-prompt');
-      if (p) sendToAssistant({ texto: p });
-    });
   });
 
   // GRAVAÇÃO DE ÁUDIO (Android Chrome + iOS Safari + Desktop)

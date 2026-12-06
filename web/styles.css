@@ -1,14 +1,16 @@
 :root {
-  --bg: #090d16;
-  --surface: #111827;
-  --surface-2: #1e293b;
-  --border: rgba(148, 163, 184, 0.16);
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --accent: #38bdf8;
-  --accent-2: #6366f1;
+  --bg: #121214;
+  --surface: #1b1b1f;
+  --surface-2: #26262b;
+  --user-bubble: #2f2f35;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --accent: #e4e4e7;
+  --accent-text: #121214;
   --danger: #ef4444;
-  --success: #22c55e;
+  --success: #e4e4e7;
 }
 
 * {
@@ -40,17 +42,17 @@ html, body {
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
-  background: radial-gradient(circle at 50% 20%, #172554 0%, #090d16 65%);
+  background: radial-gradient(circle at 50% 20%, #202024 0%, #121214 68%);
 }
 
 .login-card {
   width: 100%;
   max-width: 390px;
-  background: rgba(17, 24, 39, 0.92);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 1.25rem;
-  padding: 1.75rem;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  border-radius: 1.1rem;
+  padding: 1.85rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
 
 .brand-header {
@@ -61,18 +63,20 @@ html, body {
 }
 
 .brand-logo {
-  width: 52px;
-  height: 52px;
+  width: 54px;
+  height: 54px;
   border-radius: 14px;
+  border: 1px solid var(--border);
 }
 
 .brand-header h1 {
-  font-size: 1.5rem;
-  letter-spacing: 0.06em;
+  font-size: 1.45rem;
+  letter-spacing: 0.08em;
+  font-weight: 600;
 }
 
 .subtitle {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: var(--muted);
 }
 
@@ -83,7 +87,7 @@ html, body {
 }
 
 #login-form label {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--muted);
   margin-top: 0.25rem;
 }
@@ -91,41 +95,47 @@ html, body {
 #login-form input {
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: 0.7rem;
   padding: 0.8rem 0.95rem;
   color: var(--text);
-  font-size: 1rem;
+  font-size: 0.96rem;
   outline: none;
+  transition: border-color 0.15s;
 }
 
 #login-form input:focus {
-  border-color: var(--accent);
+  border-color: var(--border-strong);
 }
 
 .btn-primary {
   margin-top: 0.75rem;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
-  font-size: 0.98rem;
+  font-size: 0.95rem;
   border: none;
-  border-radius: 0.75rem;
-  padding: 0.85rem;
+  border-radius: 0.7rem;
+  padding: 0.82rem;
   cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.btn-primary:hover {
+  opacity: 0.92;
 }
 
 .btn-primary:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: wait;
 }
 
 .alert-error {
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
   color: #fca5a5;
   padding: 0.65rem 0.8rem;
   border-radius: 0.65rem;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
 }
 
 /* TOPBAR */
@@ -134,8 +144,8 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  background: rgba(17, 24, 39, 0.92);
+  padding: 0.75rem 1.1rem;
+  background: rgba(27, 27, 31, 0.92);
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(10px);
 }
@@ -147,33 +157,33 @@ html, body {
 }
 
 .orb {
-  width: 12px;
-  height: 12px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 12px var(--accent);
+  background: #d4d4d8;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.25);
   transition: transform 0.25s ease, background 0.25s ease;
 }
 
 .orb.busy {
   background: #f59e0b;
-  box-shadow: 0 0 16px #f59e0b;
-  animation: pulse 1s infinite alternate;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.6);
+  animation: pulse 0.9s infinite alternate;
 }
 
 @keyframes pulse {
-  from { transform: scale(0.9); opacity: 0.7; }
+  from { transform: scale(0.9); opacity: 0.65; }
   to { transform: scale(1.25); opacity: 1; }
 }
 
 .topbar-title {
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  font-size: 0.9rem;
 }
 
 .topbar-user {
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   color: var(--muted);
 }
 
@@ -189,16 +199,22 @@ html, body {
   background: var(--surface-2);
   color: var(--muted);
   border: 1px solid var(--border);
-  border-radius: 0.6rem;
-  padding: 0.4rem 0.6rem;
+  border-radius: 0.55rem;
+  padding: 0.4rem 0.68rem;
   font-size: 0.78rem;
   cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.chip-btn:hover, .icon-btn:hover, .voice-select:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
 }
 
 .chip-btn.active {
-  color: var(--accent);
-  border-color: rgba(56, 189, 248, 0.45);
-  background: rgba(56, 189, 248, 0.1);
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: #323238;
 }
 
 .voice-select {
@@ -210,7 +226,7 @@ html, body {
 .messages {
   flex: 1;
   overflow-y: auto;
-  padding: 1rem;
+  padding: 1.2rem 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
@@ -220,62 +236,66 @@ html, body {
   margin: auto;
   text-align: center;
   max-width: 440px;
-  padding: 1.5rem 0.75rem;
+  padding: 1.75rem 0.75rem;
 }
 
 .empty-logo {
-  width: 68px;
-  height: 68px;
-  margin-bottom: 0.9rem;
+  width: 136px;
+  height: 136px;
+  margin-bottom: 1.35rem;
+  border-radius: 30px;
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
 }
 
 .empty-state h2 {
-  font-size: 1.25rem;
-  margin-bottom: 0.35rem;
+  font-size: 1.28rem;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
 }
 
 .empty-state p {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: var(--muted);
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.4rem;
 }
 
-.suggestions {
+.integrations {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
-.suggestion-chip {
+.integration-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  color: var(--text);
-  padding: 0.7rem 0.9rem;
-  border-radius: 0.8rem;
-  font-size: 0.86rem;
-  cursor: pointer;
-  text-align: left;
-  transition: border-color 0.15s;
-}
-
-.suggestion-chip:hover {
-  border-color: var(--accent);
+  color: var(--muted);
+  padding: 0.55rem 0.95rem;
+  border-radius: 0.7rem;
+  font-size: 0.84rem;
+  font-weight: 500;
 }
 
 .msg {
-  max-width: 86%;
+  max-width: 84%;
   padding: 0.8rem 1rem;
-  border-radius: 1rem;
-  line-height: 1.48;
-  font-size: 0.95rem;
+  border-radius: 0.9rem;
+  line-height: 1.5;
+  font-size: 0.94rem;
   word-wrap: break-word;
   white-space: pre-wrap;
 }
 
 .msg.user {
   align-self: flex-end;
-  background: linear-gradient(135deg, #0284c7, #4f46e5);
-  color: #fff;
+  background: var(--user-bubble);
+  border: 1px solid var(--border);
+  color: var(--text);
   border-bottom-right-radius: 0.25rem;
 }
 
@@ -287,7 +307,7 @@ html, body {
 }
 
 .msg.error {
-  border-color: rgba(239, 68, 68, 0.5);
+  border-color: rgba(239, 68, 68, 0.45);
   color: #fca5a5;
 }
 
@@ -296,17 +316,25 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
-  font-size: 0.72rem;
-  opacity: 0.78;
+  font-size: 0.71rem;
+  letter-spacing: 0.03em;
+  color: var(--muted);
   margin-bottom: 0.35rem;
 }
 
 .speak-again-btn {
   background: transparent;
   border: none;
-  color: var(--accent);
-  font-size: 0.75rem;
+  color: var(--text);
+  opacity: 0.75;
+  font-size: 0.72rem;
   cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.speak-again-btn:hover {
+  opacity: 1;
 }
 
 /* RECORDING BAR */
@@ -315,20 +343,20 @@ html, body {
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  background: rgba(127, 29, 29, 0.32);
-  border-top: 1px solid rgba(239, 68, 68, 0.45);
+  background: #231719;
+  border-top: 1px solid rgba(239, 68, 68, 0.35);
 }
 
 .rec-indicator {
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 
 .rec-dot {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--danger);
   animation: pulse 0.7s infinite alternate;
@@ -344,17 +372,19 @@ html, body {
   border: 1px solid var(--border);
   color: var(--text);
   padding: 0.45rem 0.75rem;
-  border-radius: 0.6rem;
+  border-radius: 0.55rem;
+  font-size: 0.82rem;
   cursor: pointer;
 }
 
 .btn-send-rec {
-  background: var(--success);
+  background: var(--accent);
   border: none;
-  color: #052e16;
-  font-weight: 700;
+  color: var(--accent-text);
+  font-weight: 600;
+  font-size: 0.82rem;
   padding: 0.45rem 0.85rem;
-  border-radius: 0.6rem;
+  border-radius: 0.55rem;
   cursor: pointer;
 }
 
@@ -363,7 +393,7 @@ html, body {
   display: flex;
   align-items: flex-end;
   gap: 0.55rem;
-  padding: 0.7rem 0.85rem calc(0.7rem + env(safe-area-inset-bottom));
+  padding: 0.75rem 0.9rem calc(0.75rem + env(safe-area-inset-bottom));
   background: var(--surface);
   border-top: 1px solid var(--border);
 }
@@ -373,30 +403,31 @@ html, body {
   background: var(--bg);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 0.85rem;
-  padding: 0.7rem 0.9rem;
-  font-size: 0.96rem;
+  border-radius: 0.75rem;
+  padding: 0.72rem 0.9rem;
+  font-size: 0.95rem;
   font-family: inherit;
   resize: none;
   max-height: 130px;
   outline: none;
+  transition: border-color 0.15s;
 }
 
 #chat-input:focus {
-  border-color: var(--accent);
+  border-color: var(--border-strong);
 }
 
 .mic-btn, .send-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  border-radius: 0.75rem;
   border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
   cursor: pointer;
   flex-shrink: 0;
+  transition: border-color 0.15s, opacity 0.15s;
 }
 
 .mic-btn {
@@ -404,13 +435,17 @@ html, body {
   color: var(--text);
 }
 
+.mic-btn:hover {
+  border-color: var(--border-strong);
+}
+
 .send-btn {
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  background: var(--accent);
   border: none;
-  color: #fff;
+  color: var(--accent-text);
 }
 
 .mic-btn:disabled, .send-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }

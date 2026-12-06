@@ -4,8 +4,8 @@
   "description": "Interface de voz e linguagem natural do ATA",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#090d16",
+  "background_color": "#121214",
+  "theme_color": "#121214",
   "lang": "pt-BR",
   "icons": [
     {

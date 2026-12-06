@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ata-pwa-v0.4.0';
+const CACHE_NAME = 'ata-pwa-v0.4.1';
 const SHELL_ASSETS = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
