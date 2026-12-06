@@ -15,3 +15,12 @@ Este documento define o fluxo obrigatório de planejamento e aprovação para ag
 ## 2. Aprovação Prévia do Usuário
 - O agente **NUNCA** deve aplicar alterações ou criar/editar arquivos sem o consentimento prévio do usuário.
 - O agente deve aguardar a confirmação explícita do usuário (ex.: *"aprovado"*, *"sim"*, *"prossiga"*) para dar início à execução das mudanças propostas no plano.
+
+---
+
+## 3. Execução de Infraestrutura (Somente o Usuário)
+- O agente **NUNCA** deve executar comandos que subam, parem, recriem ou alterem containers, volumes, redes, imagens ou serviços.
+  - Exemplos proibidos: `docker compose up/down/start/stop/restart`, `docker run`, `docker exec`, `docker pull`, `docker volume rm`, `systemctl`, etc.
+- O agente deve **apenas alterar código e arquivos** do projeto.
+- Para testar qualquer funcionalidade, o agente deve **informar via chat os comandos exatos** que o usuário deve rodar, explicando o resultado esperado de cada um.
+- Comandos somente leitura e de validação estática (ex.: `docker compose config`, validar JSON/YAML, `git status`) são permitidos.
