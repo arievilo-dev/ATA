@@ -1,8 +1,8 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.5.0-blue)
+![Versão](https://img.shields.io/badge/versão-0.5.1-blue)
 
-> **Versão atual:** `0.5.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.5.1` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
@@ -100,6 +100,7 @@ Documentação complementar:
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.5.1`** | Aceleração da reprodução da Voz IA (`1.25x`) mantendo o timbre natural e atualização das regras em `.agents/` (plano sempre em artefato e classificação SemVer obrigatória). |
 | **`0.5.0`** | Publicação oficial em `https://ata.arievilo-dev.com.br` via Cloudflare Tunnel + cabeçalhos de segurança no Caddy, consulta inteligente de "Hoje" (tarefas da rotina semanal + eventos datados + pendentes) e correção do prefixo falado no TTS. |
 | **`0.4.1`** | Refinamento visual do PWA: botão de limpar conversa da tela, remoção de emojis, tema em tons de grafite, logo central ampliada e selos das integrações ativas (Obsidian e Notion). |
 | **`0.4.0`** | Interface Web/PWA instalável (`web/`), gateway HTTPS Caddy, login multiusuário/IoT via `usuarios-ata.json`, entrada por voz com transcrição multimodal Gemini, respostas faladas (TTS nativo e Gemini TTS) e preparação para Tailscale Funnel / Cloudflare Tunnel. |
