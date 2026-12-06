@@ -4,9 +4,10 @@ Este documento define o fluxo obrigatório de planejamento e aprovação para ag
 
 ---
 
-## 1. Plano de Implementação Obrigatório
+## 1. Plano de Implementação Obrigatório (Sempre em Artefato)
 - Diante de qualquer solicitação de implementação, sugestão de melhoria ou dúvida que envolva alteração no projeto:
-  - O agente **SEMPRE** deve apresentar previamente um **plano de implementação** antes de fazer qualquer modificação em arquivos.
+  - O agente **SEMPRE** deve criar e apresentar previamente um **plano de implementação no formato de artefato** (arquivo `.md` de artefato) antes de fazer qualquer modificação em arquivos.
+  - Nunca apresente o plano apenas em texto solto no chat: gere o artefato e referencie-o no chat para revisão do usuário.
   - O plano pode ser curto e direto para tarefas simples, ou detalhado para tarefas de maior impacto.
   - O plano deve deixar claro quais arquivos serão criados, modificados ou removidos, além da lógica proposta.
 

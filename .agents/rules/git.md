@@ -55,5 +55,6 @@ As mensagens de commit devem seguir rigorosamente o padrão **Conventional Commi
 - O projeto utiliza **Semantic Versioning (`MAJOR.MINOR.PATCH`)** mantido oficialmente no `README.md` (e em tags Git `vX.Y.Z` quando solicitado):
   - **`MAJOR` (`X`)**: mudanças incompatíveis de arquitetura ou marco `1.0.0` de produção estável (permanece `0` durante a fase de MVP).
   - **`MINOR` (`Y`)**: adição de novas funcionalidades ou integrações retrocompatíveis (`feat`).
-  - **`PATCH` (`Z`)**: correções de bugs, ajustes operacionais de infra/build ou melhorias sem nova funcionalidade (`fix`, `build`, `perf`).
-- Sempre que o usuário solicitar fechar/publicar uma nova entrega com commits, verifique se a versão em `README.md` (e seu histórico resumido) deve ser incrementada conforme o escopo das mudanças aprovadas.
+  - **`PATCH` (`Z`)**: correções de bugs, ajustes operacionais de infra/build ou melhorias sem nova funcionalidade (`fix`, `build`, `perf`, `style`).
+- **Classificação Obrigatória em Toda Tarefa:** em **toda** tarefa que envolva alteração no projeto, o agente deve verificar e informar explicitamente no chat se a mudança é **`MAJOR`**, **`MINOR`** ou **`PATCH`**, **justificando o motivo** dessa classificação.
+- Sempre que o usuário solicitar fechar/publicar uma nova entrega com commits, verifique se a versão em `README.md` (e seu histórico resumido) deve ser incrementada conforme a classificação justificada.
