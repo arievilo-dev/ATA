@@ -1,8 +1,8 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.8.0-blue)
+![Versão](https://img.shields.io/badge/versão-0.9.0-blue)
 
-> **Versão atual:** `0.8.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.9.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
@@ -92,7 +92,7 @@ Depois, abra cada workflow em `http://IP_LOCAL:5678` e clique em **Publish**.
 | `ATA - Memoria de Pessoas (Obsidian)` | `POST /webhook/ata/pessoas` | Cria, atualiza (com vínculo bidirecional `[[...]]`) e consulta pessoas em `ATA/Pessoas/*.md`. |
 | `ATA - Notion CRUD e Mapeamento` | `POST /webhook/ata/notion` | Motor direto de CRUD e mapeamento do Notion com blocklist de segurança. |
 | `ATA - Notion Assistente (IA)` | `POST /webhook/ata/notion/comando` | Webhook local direto de comandos em texto para o Notion. |
-| `ATA - Ler nota do Obsidian` | `POST /webhook/ata` | Consulta notas específicas do vault com Gemini. |
+| `ATA - Ler nota do Obsidian` | `POST /webhook/ata` | Busca no vault sem exigir o nome exato: resumo do `Historico/` por período (`data_inicio`/`data_fim`), nota por nome aproximado (`nota`) ou as 3 notas mais relevantes por assunto (`termos`), e responde com Gemini. |
 
 ### Orquestrador main (múltiplas ações)
 
@@ -126,6 +126,7 @@ Documentação complementar:
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.9.0`** | Busca inteligente no Obsidian: resumo do histórico por período ("o que fizemos hoje/ontem/essa semana"), nota encontrada por nome aproximado, ranking por assunto e sugestões quando nada é encontrado, sem precisar informar o nome do arquivo. |
 | **`0.8.0`** | Orquestrador main com múltiplas ações: o pedido é dividido em até 5 ações executadas em sequência (Loop + Switch por ferramenta no n8n), com síntese única, falha parcial reportada, trava de exclusão por trecho e registro de cada ação no `Historico/`. |
 | **`0.7.0`** | Voz única do Gemini (remoção da "Voz Rápida" do aparelho e do seletor de voz) e controle para parar a resposta em áudio (botão **Parar voz** no topo e **Parar** no balão). |
 | **`0.6.1`** | Memória de conversa confiável: contexto estruturado (`ultima_pessoa` + `pendencia`) enviado pelo PWA e mesclado por código no n8n (pronomes como "ela" e respostas curtas completam a ação pendente), exclusões nunca completadas automaticamente, remoção de markdown e de saudações repetidas, e indicador de memória no `Historico/`. |
