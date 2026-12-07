@@ -46,19 +46,37 @@
             {
               "id": "242dc8a0-78a0-4f17-a10d-b305b59c2eee",
               "name": "nota",
-              "value": "preferencias",
+              "value": "",
               "type": "string"
             },
             {
               "id": "40533f27-215c-42b1-8038-b5207b157000",
               "name": "pergunta",
-              "value": "Qual é a minha ferramenta de calendário oficial?",
+              "value": "O que fizemos hoje?",
               "type": "string"
             },
             {
               "id": "e08423c9-b929-4144-873d-deeee789bb4c",
               "name": "origem",
               "value": "manual",
+              "type": "string"
+            },
+            {
+              "id": "ce035d05-d9b6-4b25-a1d7-39689cc337f1",
+              "name": "data_inicio",
+              "value": "={{ $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "501f62a9-371c-4048-8617-52cfc6fc2481",
+              "name": "data_fim",
+              "value": "={{ $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "a4bd17c0-e355-4e54-a588-876ef0530bdd",
+              "name": "termos",
+              "value": "",
               "type": "string"
             }
           ]
@@ -81,19 +99,37 @@
             {
               "id": "ddf91ee3-7133-4323-a580-a734e1567497",
               "name": "nota",
-              "value": "={{ String($json.body?.nota ?? $json.query?.nota ?? $json.nota ?? 'preferencias').replace(/\\.md$/i, '').replace(/\\.\\./g, '').replace(/^\\/+/, '') }}",
+              "value": "={{ String($json.body?.nota ?? $json.query?.nota ?? $json.nota ?? '').replace(/\\.md$/i, '').replace(/\\.\\./g, '').replace(/^\\/+/, '').replace(/^ata\\//i, '').trim() }}",
               "type": "string"
             },
             {
               "id": "44d7e198-9e87-434b-b685-ce8a9b2f0934",
               "name": "pergunta",
-              "value": "={{ String($json.body?.pergunta ?? $json.query?.pergunta ?? $json.pergunta ?? 'Resuma esta nota em até 3 linhas.') }}",
+              "value": "={{ String($json.body?.pergunta ?? $json.query?.pergunta ?? $json.pergunta ?? 'Resuma o conteúdo em até 3 linhas.') }}",
               "type": "string"
             },
             {
               "id": "835c9522-efa3-4dac-8265-149bc7074c82",
               "name": "origem",
-              "value": "={{ $json.origem ?? 'webhook' }}",
+              "value": "={{ $json.body?.origem ?? $json.origem ?? 'webhook' }}",
+              "type": "string"
+            },
+            {
+              "id": "aa8d6514-1095-41ae-ad1c-57426aa1514b",
+              "name": "data_inicio",
+              "value": "={{ String($json.body?.data_inicio ?? $json.query?.data_inicio ?? $json.data_inicio ?? '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "b3658a69-1e11-4304-a59d-4a91b6a21245",
+              "name": "data_fim",
+              "value": "={{ String($json.body?.data_fim ?? $json.query?.data_fim ?? $json.data_fim ?? '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "3ff4e8dd-c914-496e-bbc2-57a2cec75133",
+              "name": "termos",
+              "value": "={{ [].concat($json.body?.termos ?? $json.query?.termos ?? $json.termos ?? []).join(' ').trim() }}",
               "type": "string"
             }
           ]
@@ -103,7 +139,7 @@
     },
     {
       "id": "365809e3-296e-4bad-ba81-275b5c821dec",
-      "name": "Ler nota do Obsidian",
+      "name": "Ler notas do vault",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
       "position": [
@@ -114,41 +150,7 @@
       "onError": "continueRegularOutput",
       "parameters": {
         "operation": "read",
-        "fileSelector": "=/obsidian/ATA/{{ $json.nota }}.md",
-        "options": {}
-      }
-    },
-    {
-      "id": "cb0fecb4-f92c-4dd5-a713-1649bd28d6aa",
-      "name": "Nota existe?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        880,
-        0
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "02bc7426-342c-48c2-a9d7-c9e25a028aea",
-              "leftValue": "={{ !!($input.item.binary && $input.item.binary.data) }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
+        "fileSelector": "/obsidian/ATA/**/*.md",
         "options": {}
       }
     },
@@ -158,14 +160,16 @@
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
       "position": [
-        1100,
-        -100
+        880,
+        0
       ],
       "parameters": {
         "operation": "text",
         "binaryPropertyName": "data",
         "options": {}
-      }
+      },
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
     },
     {
       "id": "4fb905d9-4056-4232-b3d6-b13bc418ce90",
@@ -173,7 +177,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1320,
+        1540,
         -100
       ],
       "parameters": {
@@ -188,7 +192,7 @@
             {
               "id": "b2f9356d-510b-45ea-affe-c0b46fa0f2f7",
               "name": "prompt",
-              "value": "={{ 'Você é o ATA, um assistente de trabalho autônomo. Responda em português, de forma direta e objetiva.\\n' + 'Use APENAS o conteúdo da nota abaixo como contexto. Se a resposta não estiver na nota, diga que não encontrou.\\n\\n' + '### Nota: ' + $('Normalizar entrada').first().json.nota + '.md\\n' + $json.data + '\\n\\n' + '### Pergunta\\n' + $('Normalizar entrada').first().json.pergunta }}",
+              "value": "={{ $json.prompt }}",
               "type": "string"
             }
           ]
@@ -202,7 +206,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1540,
+        1760,
         -100
       ],
       "parameters": {
@@ -234,7 +238,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1760,
+        1980,
         -100
       ],
       "parameters": {
@@ -255,7 +259,7 @@
             {
               "id": "9c2aef33-c333-4174-b48d-64ad2bf38962",
               "name": "registro",
-              "value": "={{ '\\n## ' + $now.toFormat('HH:mm:ss') + ' - Consulta a [[' + $('Normalizar entrada').first().json.nota + ']]\\n' + '- **Origem:** ' + $('Normalizar entrada').first().json.origem + '\\n' + '- **Modelo:** ' + $('Montar prompt').first().json.modelo + '\\n' + '- **Pergunta:** ' + $('Normalizar entrada').first().json.pergunta + '\\n' + '- **Resposta:**\\n\\n' +  (($json.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('') || '').trim() + '\\n' }}",
+              "value": "={{ '\\n## ' + $now.toFormat('HH:mm:ss') + ' - Consulta ao Obsidian (' + $('Selecionar notas').first().json.notas.map(n => '[[' + n.replace(/\\.md$/i, '') + ']]').join(', ') + ')\\n' + '- **Origem:** ' + $('Normalizar entrada').first().json.origem + '\\n' + '- **Modo:** ' + $('Selecionar notas').first().json.modo + '\\n' + '- **Modelo:** ' + $('Montar prompt').first().json.modelo + '\\n' + '- **Pergunta:** ' + $('Normalizar entrada').first().json.pergunta + '\\n' + '- **Resposta:**\\n\\n' + (($json.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('') || '').trim() + '\\n' }}",
               "type": "string"
             }
           ]
@@ -269,7 +273,7 @@
       "type": "n8n-nodes-base.convertToFile",
       "typeVersion": 1.1,
       "position": [
-        1980,
+        2200,
         -100
       ],
       "parameters": {
@@ -285,7 +289,7 @@
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1,
       "position": [
-        2200,
+        2420,
         -100
       ],
       "parameters": {
@@ -303,12 +307,12 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        2420,
+        2640,
         -100
       ],
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ ok: true, nota: $('Normalizar entrada').first().json.nota, pergunta: $('Normalizar entrada').first().json.pergunta, resposta: $('Montar registro').first().json.resposta, historico: $('Montar registro').first().json.arquivo_historico.replace('/obsidian/', '') }) }}",
+        "responseBody": "={{ JSON.stringify({ ok: true, nota: $('Normalizar entrada').first().json.nota, notas: $('Selecionar notas').first().json.notas, modo: $('Selecionar notas').first().json.modo, pergunta: $('Normalizar entrada').first().json.pergunta, resposta: $('Montar registro').first().json.resposta, historico: $('Montar registro').first().json.arquivo_historico.replace('/obsidian/', '') }) }}",
         "options": {}
       }
     },
@@ -318,15 +322,62 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1100,
+        1540,
         120
       ],
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ ok: false, erro: 'Nota não encontrada: ATA/' + $('Normalizar entrada').first().json.nota + '.md' }) }}",
+        "responseBody": "={{ JSON.stringify({ ok: false, erro: $json.mensagem, sugestoes: $json.sugestoes || [] }) }}",
         "options": {
           "responseCode": 404
         }
+      }
+    },
+    {
+      "id": "a206635c-a20b-473c-92c6-909befe522b3",
+      "name": "Selecionar notas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "jsCode": "\n// ===== Selecionar notas (v0.9.0): escolhe as notas do vault sem exigir o nome exato =====\nconst req = $('Normalizar entrada').first().json;\nconst MAX_DIAS = 31;\nconst MAX_CARACTERES = 60000;\nconst MAX_NOTAS_ASSUNTO = 3;\n\nfunction norm(s) {\n  return String(s || '')\n    .normalize('NFD')\n    .replace(/[̀-ͯ]/g, '')\n    .toLowerCase()\n    .replace(/\\.md$/i, '')\n    .replace(/[-_/.,;:!?()\"'[\\]]+/g, ' ')\n    .replace(/\\s+/g, ' ')\n    .trim();\n}\n\nconst STOP = new Set(('o a os as de do da dos das e em no na nos nas um uma uns umas que qual quais quem quando onde como ' +\n  'sobre para pra pro com por me meu minha meus minhas eu voce te se ja isso essa esse esta este aquilo ' +\n  'ata nota notas obsidian arquivo vault fala falei diz dizer disse tem ter procura procure procurar busca buscar ' +\n  'le ler leia mostra mostrar resume resumo resumir foi fiz fizemos fez hoje ontem semana mes dia dias ' +\n  'conversamos conversa sabe lembra lembrar algo alguma coisa tudo').split(' '));\n\nfunction tokens(s) {\n  return Array.from(new Set(norm(s).split(' ').filter(t => t.length >= 3 && !STOP.has(t))));\n}\n\n// 1. Juntar o texto extraído com o caminho de cada arquivo lido (mesma ordem/pareamento)\nconst arquivos = $('Ler notas do vault').all();\nconst notas = [];\n$input.all().forEach((item, i) => {\n  const par = Array.isArray(item.pairedItem) ? item.pairedItem[0] : item.pairedItem;\n  const idx = typeof par?.item === 'number' ? par.item : i;\n  const bin = arquivos[idx]?.binary?.data || {};\n  const nome = String(bin.fileName || '');\n  const texto = item.json?.data;\n  if (!nome || typeof texto !== 'string') return;\n  const dir = String(bin.directory || '').replace(/\\/+$/, '');\n  const completo = dir ? `${dir}/${nome}` : nome;\n  const caminho = completo.replace(/^.*?\\/obsidian\\/ATA\\//, '').replace(/^\\/+/, '');\n  notas.push({ caminho, base: caminho.replace(/\\.md$/i, ''), nomeArquivo: nome.replace(/\\.md$/i, ''), texto });\n});\n\n// Fora da busca por assunto (continuam acessíveis pela dica de nome)\nconst foraDaBusca = (n) => n.caminho.startsWith('Pessoas/') || n.caminho === 'Integracoes/notion-mapa.md';\n\nlet selecionadas = [];\nlet modo = '';\nlet aviso = '';\nlet mensagemVazio = '';\n\n// 2. Período do histórico (data_inicio/data_fim em AAAA-MM-DD)\nconst reData = /^\\d{4}-\\d{2}-\\d{2}$/;\nlet inicio = reData.test(req.data_inicio) ? req.data_inicio : '';\nlet fim = reData.test(req.data_fim) ? req.data_fim : '';\nif (inicio && !fim) fim = inicio;\nif (fim && !inicio) inicio = fim;\nif (inicio && fim) {\n  if (inicio > fim) [inicio, fim] = [fim, inicio];\n  const diaMs = 86400000;\n  const dIni = Date.UTC(+inicio.slice(0, 4), +inicio.slice(5, 7) - 1, +inicio.slice(8, 10));\n  const dFim = Date.UTC(+fim.slice(0, 4), +fim.slice(5, 7) - 1, +fim.slice(8, 10));\n  if ((dFim - dIni) / diaMs + 1 > MAX_DIAS) {\n    inicio = new Date(dFim - (MAX_DIAS - 1) * diaMs).toISOString().slice(0, 10);\n    aviso = `O período pedido passa de ${MAX_DIAS} dias; considere apenas de ${inicio} a ${fim} e avise o usuário disso.`;\n  }\n  modo = 'historico';\n  selecionadas = notas\n    .filter(n => /^Historico\\/\\d{4}-\\d{2}-\\d{2}\\.md$/.test(n.caminho))\n    .filter(n => {\n      const d = n.caminho.slice(10, 20);\n      return d >= inicio && d <= fim;\n    })\n    .sort((a, b) => a.caminho.localeCompare(b.caminho));\n  if (!selecionadas.length) {\n    mensagemVazio = inicio === fim\n      ? `Não encontrei registros no histórico do ATA para ${inicio}.`\n      : `Não encontrei registros no histórico do ATA entre ${inicio} e ${fim}.`;\n    if (aviso) mensagemVazio += ` Analiso no máximo ${MAX_DIAS} dias por pergunta, então considerei só o fim do período pedido.`;\n  }\n}\n\n// 3. Dica de nome (aproximada: sem acento, maiúsculas, .md, - ou _)\nconst dica = norm(req.nota);\nif (!modo && dica) {\n  let achadas = notas.filter(n => norm(n.base) === dica || norm(n.nomeArquivo) === dica);\n  if (!achadas.length) {\n    achadas = notas\n      .filter(n => norm(n.base).includes(dica))\n      .sort((a, b) => a.caminho.length - b.caminho.length)\n      .slice(0, 1);\n  }\n  if (!achadas.length) {\n    const tDica = tokens(req.nota);\n    if (tDica.length) {\n      const pontuadas = notas\n        .map(n => {\n          const tNome = tokens(n.base);\n          return { n, comuns: tDica.filter(t => tNome.some(x => x.startsWith(t) || t.startsWith(x))).length };\n        })\n        .filter(p => p.comuns >= Math.max(1, Math.ceil(tDica.length / 2)))\n        .sort((a, b) => b.comuns - a.comuns || a.n.caminho.length - b.n.caminho.length);\n      if (pontuadas.length) achadas = [pontuadas[0].n];\n    }\n  }\n  if (achadas.length) {\n    modo = 'dica';\n    selecionadas = achadas;\n  }\n}\n\n// 4. Assunto: ranking por palavras-chave (nome vale mais que conteúdo)\nconst termos = tokens(req.termos).length ? tokens(req.termos) : tokens(`${req.nota} ${req.pergunta}`);\nfunction pontuar(n) {\n  const nome = norm(n.base);\n  const conteudo = norm(n.texto);\n  let pontos = 0;\n  for (const t of termos) {\n    if (nome.includes(t)) pontos += 5;\n    const ocorrencias = conteudo.split(t).length - 1;\n    pontos += Math.min(ocorrencias, 5);\n  }\n  return pontos;\n}\nif (!modo && termos.length) {\n  const ranking = notas\n    .filter(n => !foraDaBusca(n))\n    .map(n => ({ n, pontos: pontuar(n) }))\n    .filter(p => p.pontos > 0)\n    .sort((a, b) => b.pontos - a.pontos);\n  if (ranking.length) {\n    modo = 'assunto';\n    selecionadas = ranking.slice(0, MAX_NOTAS_ASSUNTO).map(p => p.n);\n  }\n}\n\n// 5. Nada encontrado: mensagem amigável + sugestões\nif (!selecionadas.length) {\n  const alvo = req.nota || req.termos || req.pergunta;\n  const tAlvo = tokens(alvo);\n  const sugestoes = notas\n    .filter(n => !n.caminho.startsWith('Historico/'))\n    .map(n => ({ n, comuns: tokens(n.base).filter(t => tAlvo.some(x => x.startsWith(t) || t.startsWith(x))).length }))\n    .filter(p => p.comuns > 0)\n    .sort((a, b) => b.comuns - a.comuns || a.n.caminho.localeCompare(b.n.caminho))\n    .slice(0, 5)\n    .map(p => p.n.caminho);\n  return [{\n    json: {\n      encontrou: false,\n      mensagem: mensagemVazio || (notas.length\n        ? `Não achei nada sobre \"${alvo}\" no Obsidian.${sugestoes.length ? ' Notas parecidas: ' + sugestoes.join(', ') + '.' : ''}`\n        : 'Não consegui ler as notas do vault do Obsidian.'),\n      sugestoes,\n      total_notas: notas.length,\n    }\n  }];\n}\n\n// 6. Montar contexto respeitando o limite (histórico guarda os registros mais recentes de cada dia)\nconst porNota = Math.floor(MAX_CARACTERES / selecionadas.length);\nconst blocos = selecionadas.map(n => {\n  let texto = n.texto;\n  if (texto.length > porNota) {\n    texto = modo === 'historico'\n      ? '[... início do dia omitido ...]\\n' + texto.slice(-porNota)\n      : texto.slice(0, porNota) + '\\n[... restante da nota omitido ...]';\n  }\n  return `#### Nota: ${n.caminho}\\n${texto}`;\n}).join('\\n\\n');\n\nconst instrucaoHistorico = modo === 'historico'\n  ? `As notas abaixo são o histórico diário do ATA (um registro por interação). Faça um resumo CURTO e em ALTO NÍVEL do que foi feito e conversado no período, agrupado por tema (ex.: tarefas, pessoas, consultas, decisões) e por dia quando houver mais de um.\n- Tarefas, rotina e Hábitos Atômicos do Notion: NÃO liste cada tarefa nem cada mudança de status. Diga de forma genérica, por exemplo: \"fizemos a gestão das tarefas nos Hábitos Atômicos\" ou \"consultamos a rotina do dia\".\n- Só dê detalhes (quais tarefas, quais status, horários) se a pergunta pedir isso explicitamente, por exemplo: \"quais tarefas marquei como feitas hoje?\".\n- Ignore linhas técnicas como \"Memória:\", \"Domínio:\", \"Origem:\", \"Modo:\", \"Modelo:\" e registros repetidos.`\n  : '';\n\nconst prompt = `Você é o ATA, um assistente de trabalho autônomo. Responda em português do Brasil, de forma direta, natural e sem markdown (nada de asteriscos, sublinhados, crases ou colchetes duplos).\nUse APENAS o conteúdo das notas abaixo como contexto. Se a resposta não estiver nelas, diga que não encontrou.\n${instrucaoHistorico}\n${aviso}\n\n### Notas\n${blocos}\n\n### Pergunta\n${req.pergunta}`;\n\nreturn [{\n  json: {\n    encontrou: true,\n    modo,\n    notas: selecionadas.map(n => n.caminho),\n    prompt,\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "e84c6085-09da-4bd0-a276-af38e7237882",
+      "name": "Encontrou notas?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "aff84c2c-ad10-4911-93d8-77e2617a93c5",
+              "leftValue": "={{ Boolean($json.encontrou) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
       }
     }
   ],
@@ -368,36 +419,7 @@
       "main": [
         [
           {
-            "node": "Ler nota do Obsidian",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Ler nota do Obsidian": {
-      "main": [
-        [
-          {
-            "node": "Nota existe?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Nota existe?": {
-      "main": [
-        [
-          {
-            "node": "Extrair texto",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Responder nota inexistente",
+            "node": "Ler notas do vault",
             "type": "main",
             "index": 0
           }
@@ -408,7 +430,7 @@
       "main": [
         [
           {
-            "node": "Montar prompt",
+            "node": "Selecionar notas",
             "type": "main",
             "index": 0
           }
@@ -464,6 +486,46 @@
         [
           {
             "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler notas do vault": {
+      "main": [
+        [
+          {
+            "node": "Extrair texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Selecionar notas": {
+      "main": [
+        [
+          {
+            "node": "Encontrou notas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Encontrou notas?": {
+      "main": [
+        [
+          {
+            "node": "Montar prompt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder nota inexistente",
             "type": "main",
             "index": 0
           }
