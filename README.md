@@ -1,30 +1,29 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.9.0-blue)
+![Versão](https://img.shields.io/badge/versão-0.11.0-blue)
 
-> **Versão atual:** `0.9.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.11.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
-- **caddy + pwa (`web/`)**: interface web instalável (texto, gravação de áudio e respostas faladas) com login por senha e proxy reverso HTTPS seguro (~15 MB de RAM)
+- **caddy + pwa (`web/`)**: interface web instalável (Chat texto/voz + abas visuais de **Tarefas Diárias** e **Calendário**) com login por senha e proxy reverso HTTPS seguro (~15 MB de RAM)
 - **google ai (`gemini-3.5-flash-lite` + `gemini-3.8-flash-lite-tts`)**: transcrição multimodal de voz, interpretação de linguagem natural e síntese de voz neural (TTS)
-- **obsidian**: base de conhecimento e memória/histórico do ATA
-- **n8n**: orquestra autenticação, Obsidian, Gemini, Notion e futuras integrações de casa inteligente
+- **obsidian**: base de conhecimento, tarefas diárias, calendário, memória relacional de pessoas e histórico do ATA
+- **n8n**: orquestra autenticação, tarefas/calendário, pessoas, notas do Obsidian, Gemini e futuras integrações de casa inteligente
 - **ollama** *(opcional, profile `local-llm`)* e **cloudflared** *(opcional, profile `internet`)*
 
 ```mermaid
 flowchart LR
-  U["Celular / PC (PWA ATA)<br/>Texto + Microfone + Voz"] -->|HTTPS :8443 LAN<br/>ou Tailscale Funnel| CD[Caddy Gateway]
+  U["Celular / PC (PWA ATA)<br/>Chat Voz/Texto + Tarefas + Calendário"] -->|HTTPS :8443 LAN<br/>ou Cloudflare Tunnel| CD[Caddy Gateway]
   CD -->|"/api/*" autenticado| N[n8n]
-  N -->|lê contexto e grava log| V[("Vault ATA")]
+  N -->|lê/grava tarefas, pessoas e log| V[("Vault ATA (Obsidian)")]
   N -->|áudio, intenção e TTS| G["Google AI (Gemini)"]
-  N -->|CRUD seguro| NT[Notion]
   B["Obsidian (navegador)"] --- V
 ```
 
 ## Configuração Inicial
 
-1. Copie `.env.example` para `.env` e preencha `IP_LOCAL`, `NOTION_API_KEY` e `GEMINI_API_KEY`:
+1. Copie `.env.example` para `.env` e preencha `IP_LOCAL` e `GEMINI_API_KEY`:
    ```bash
    cp -n .env.example .env
    ```
@@ -64,12 +63,11 @@ Guia completo de usuários, instalação no celular e Tailscale Funnel / domíni
   ```
   ATA/
   ├── preferencias.md              # preferências do usuário (contexto para a IA)
+  ├── Tarefas/
+  │   ├── rotina.md                # rotina semanal (dias, horário, prioridade, status) e pendências (STAND-BY)
+  │   └── calendario.md            # eventos e compromissos datados (AAAA-MM-DD, prioridade, status)
   ├── Pessoas/                     # memória relacional (1 nota .md por pessoa com YAML + wikilinks)
-  ├── Integracoes/
-  │   ├── notion-guia.md           # objetivos e regras de cada área do Notion (manual)
-  │   └── notion-mapa.md           # IDs, colunas e seções sincronizados pelo n8n (automático)
-  ├── Historico/                   # gerado pelo n8n: um arquivo por dia (AAAA-MM-DD.md)
-  └── Tarefas/                     # reservado para as próximas fases
+  └── Historico/                   # gerado pelo n8n: um arquivo por dia (AAAA-MM-DD.md)
   ```
 
 ## Fluxos do n8n
@@ -77,10 +75,9 @@ Guia completo de usuários, instalação no celular e Tailscale Funnel / domíni
 ### Importar / Atualizar todos os fluxos
 ```bash
 docker exec n8n n8n import:workflow --input=/workflows/ata-ler-obsidian.json
-docker exec n8n n8n import:workflow --input=/workflows/ata-notion.json
-docker exec n8n n8n import:workflow --input=/workflows/ata-notion-assistente.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-auth.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-pessoas.json
+docker exec n8n n8n import:workflow --input=/workflows/ata-tarefas.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-assistente.json
 ```
 Depois, abra cada workflow em `http://IP_LOCAL:5678` e clique em **Publish**.
@@ -88,10 +85,9 @@ Depois, abra cada workflow em `http://IP_LOCAL:5678` e clique em **Publish**.
 | Fluxo | Endpoint | Função |
 | :--- | :--- | :--- |
 | `ATA - Autenticacao Web` | `POST /webhook/ata/auth/login` | Valida `usuarios-ata.json` e emite token assinado (30 dias) para o PWA. |
-| `ATA - Assistente Unificado (Web e Voz)` | `POST /webhook/ata/assistente` | **Orquestrador main:** valida token, transcreve áudio, divide o pedido em até 5 ações, executa cada uma no motor certo (Notion/Pessoas/Obsidian/Conversa), sintetiza uma resposta única, gera TTS opcional e grava histórico. |
+| `ATA - Assistente Unificado (Web e Voz)` | `POST /webhook/ata/assistente` | **Orquestrador main:** valida token, transcreve áudio, divide o pedido em até 5 ações, executa cada uma no motor certo (Tarefas/Pessoas/Obsidian/Conversa), sintetiza uma resposta única, gera TTS opcional e grava histórico. |
+| `ATA - Tarefas e Calendario (Obsidian)` | `POST /webhook/ata/tarefas` | API autenticada (`/api/tarefas`) e motor interno de CRUD para `ATA/Tarefas/rotina.md` (rotina semanal + pendências STAND-BY + reset manual) e `ATA/Tarefas/calendario.md` (eventos datados), com prioridades, status e Pontos do Dia. |
 | `ATA - Memoria de Pessoas (Obsidian)` | `POST /webhook/ata/pessoas` | Cria, atualiza (com vínculo bidirecional `[[...]]`) e consulta pessoas em `ATA/Pessoas/*.md`. |
-| `ATA - Notion CRUD e Mapeamento` | `POST /webhook/ata/notion` | Motor direto de CRUD e mapeamento do Notion com blocklist de segurança. |
-| `ATA - Notion Assistente (IA)` | `POST /webhook/ata/notion/comando` | Webhook local direto de comandos em texto para o Notion. |
 | `ATA - Ler nota do Obsidian` | `POST /webhook/ata` | Busca no vault sem exigir o nome exato: resumo do `Historico/` por período (`data_inicio`/`data_fim`), nota por nome aproximado (`nota`) ou as 3 notas mais relevantes por assunto (`termos`), e responde com Gemini. |
 
 ### Orquestrador main (múltiplas ações)
@@ -103,15 +99,15 @@ flowchart LR
   G["Gemini planeja<br/>lista de ações"] --> R[Rotear acoes]
   R --> L{{"Loop acoes<br/>(1 por vez, em ordem)"}}
   L -->|próxima| S{Qual ferramenta?}
-  S -->|notion| N[Motor Notion]
+  S -->|tarefas| T[Motor Tarefas/Calendário]
   S -->|pessoas| P[Motor Pessoas]
   S -->|obsidian| O[Fluxo Obsidian]
   S -->|resposta direta| RR
-  N & P & O --> RR[Registrar resultado] --> L
+  T & P & O --> RR[Registrar resultado] --> L
   L -->|terminou| F["Síntese única + TTS + Historico"]
 ```
 
-- **Exemplo:** "altera a tarefa X para fazer e a tarefa Y para feito" vira 2 chamadas ao motor do Notion e uma resposta só.
+- **Exemplo:** "altera a tarefa X para fazer e a tarefa Y para feito" vira 2 chamadas ao motor de Tarefas e uma resposta só.
 - **Limite:** 5 ações por mensagem. Se uma falhar, as outras continuam feitas e o ATA diz o que faltou.
 - **Exclusão:** cada `apagar` só passa se o verbo (apagar/remover/excluir) estiver no trecho da própria ação.
 - **Adicionar uma ferramenta nova:** crie o fluxo com webhook próprio (uma tarefa só) e, no main, (1) descreva o domínio no prompt de `Montar requisicao multimodal`, (2) monte o `body` em `Rotear acoes`, (3) adicione uma regra no Switch `Qual ferramenta?` e (4) ligue um nó HTTP dessa saída até `Registrar resultado`.
@@ -119,13 +115,14 @@ flowchart LR
 Documentação complementar:
 - [docs/frontend/setup-pwa-e-internet.md](docs/frontend/setup-pwa-e-internet.md)
 - [docs/n8n/pessoas-setup.md](docs/n8n/pessoas-setup.md)
-- [docs/n8n/notion-setup.md](docs/n8n/notion-setup.md)
 - [docs/n8n/deploy-test-beta.md](docs/n8n/deploy-test-beta.md)
 
 ## Histórico de Versões
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.11.0`** | Rotas SPA dedicadas no PWA (`/home`, `/tasks`, `/calendar`) com preservação de página no `F5` e histórico do navegador; ordenação por prioridade (**Obrigatório → Alta → Baixa**) em Tarefas Diárias; pendências unificadas em `STAND-BY`; calendário mensal em largura total com modal do dia e CSS responsivo para todas as telas; correção dos filtros de Mês e **Pendentes** (`A fazer`) na visão Lista do calendário. |
+| **`0.10.0`** | Substituição completa do Notion pelo Obsidian para rotina e calendário (`ATA/Tarefas/rotina.md` e `calendario.md`), nova API CRUD autenticada (`/api/tarefas`), novas abas **Tarefas Diárias** (com Pontos do Dia, prioridades, status, pendências STAND-BY e botão manual **Tudo p/ A fazer**) e **Calendário** (grade mensal + visão lista) no PWA, além de integração total por linguagem natural no chat e remoção da integração e logo do Notion. |
 | **`0.9.0`** | Busca inteligente no Obsidian: resumo do histórico por período ("o que fizemos hoje/ontem/essa semana"), nota encontrada por nome aproximado, ranking por assunto e sugestões quando nada é encontrado, sem precisar informar o nome do arquivo. |
 | **`0.8.0`** | Orquestrador main com múltiplas ações: o pedido é dividido em até 5 ações executadas em sequência (Loop + Switch por ferramenta no n8n), com síntese única, falha parcial reportada, trava de exclusão por trecho e registro de cada ação no `Historico/`. |
 | **`0.7.0`** | Voz única do Gemini (remoção da "Voz Rápida" do aparelho e do seletor de voz) e controle para parar a resposta em áudio (botão **Parar voz** no topo e **Parar** no balão). |
@@ -133,9 +130,9 @@ Documentação complementar:
 | **`0.6.0`** | Memória relacional de Pessoas no Obsidian (`ATA/Pessoas/` com YAML Frontmatter e wikilinks bidirecionais), memória curta da conversa ativa no PWA (com reset no botão Limpar) e respostas proativas quando faltam dados. |
 | **`0.5.1`** | Aceleração da reprodução da Voz IA (`1.25x`) mantendo o timbre natural e atualização das regras em `.agents/` (plano sempre em artefato e classificação SemVer obrigatória). |
 | **`0.5.0`** | Publicação oficial em `https://ata.arievilo-dev.com.br` via Cloudflare Tunnel + cabeçalhos de segurança no Caddy, consulta inteligente de "Hoje" (tarefas da rotina semanal + eventos datados + pendentes) e correção do prefixo falado no TTS. |
-| **`0.4.1`** | Refinamento visual do PWA: botão de limpar conversa da tela, remoção de emojis, tema em tons de grafite, logo central ampliada e selos das integrações ativas (Obsidian e Notion). |
+| **`0.4.1`** | Refinamento visual do PWA: botão de limpar conversa da tela, remoção de emojis, tema em tons de grafite, logo central ampliada e selos das integrações ativas. |
 | **`0.4.0`** | Interface Web/PWA instalável (`web/`), gateway HTTPS Caddy, login multiusuário/IoT via `usuarios-ata.json`, entrada por voz com transcrição multimodal Gemini, respostas faladas (TTS nativo e Gemini TTS) e preparação para Tailscale Funnel / Cloudflare Tunnel. |
-| **`0.3.0`** | Integração completa com Notion (mapeamento, CRUD em páginas/databases, eventos fora da rotina e blocklist de segurança) e migração da IA para Google AI (`Gemini 3.5 Flash-Lite`). |
+| **`0.3.0`** | Integração inicial de calendário/CRUD e migração da IA para Google AI (`Gemini 3.5 Flash-Lite`). |
 | **`0.2.0`** | Vault dedicado (`ata_vault`), template inicial do Obsidian e primeiro fluxo do n8n lendo notas e gravando histórico diário. |
 | **`0.1.1`** | Criação automática de volumes persistentes, auto-pull inicial e padronização do Docker Compose e regras do repositório. |
 | **`0.1.0`** | Estrutura inicial da stack Docker (n8n, Obsidian e Ollama) com acesso na rede local. |
