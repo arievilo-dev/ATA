@@ -1,8 +1,8 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.11.0-blue)
+![Versão](https://img.shields.io/badge/versão-0.12.1-blue)
 
-> **Versão atual:** `0.11.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.12.1` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
@@ -121,6 +121,7 @@ Documentação complementar:
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.12.1`** | Quadro **Kanban** interativo com arrastar e soltar (*drag-and-drop*) por status na aba **Tarefas Diárias** (`/tasks`), com atualização otimista dos Pontos do Dia, ordenação por prioridade dentro de cada coluna e colunas na ordem **Não feito → Desnecessário → A fazer → Fazendo → +/- → Feito**. |
 | **`0.11.0`** | Rotas SPA dedicadas no PWA (`/home`, `/tasks`, `/calendar`) com preservação de página no `F5` e histórico do navegador; ordenação por prioridade (**Obrigatório → Alta → Baixa**) em Tarefas Diárias; pendências unificadas em `STAND-BY`; calendário mensal em largura total com modal do dia e CSS responsivo para todas as telas; correção dos filtros de Mês e **Pendentes** (`A fazer`) na visão Lista do calendário. |
 | **`0.10.0`** | Substituição completa do Notion pelo Obsidian para rotina e calendário (`ATA/Tarefas/rotina.md` e `calendario.md`), nova API CRUD autenticada (`/api/tarefas`), novas abas **Tarefas Diárias** (com Pontos do Dia, prioridades, status, pendências STAND-BY e botão manual **Tudo p/ A fazer**) e **Calendário** (grade mensal + visão lista) no PWA, além de integração total por linguagem natural no chat e remoção da integração e logo do Notion. |
 | **`0.9.0`** | Busca inteligente no Obsidian: resumo do histórico por período ("o que fizemos hoje/ontem/essa semana"), nota encontrada por nome aproximado, ranking por assunto e sugestões quando nada é encontrado, sem precisar informar o nome do arquivo. |
