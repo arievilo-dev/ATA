@@ -6,6 +6,7 @@
     'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
   ];
   const STATUS_LIST = ['A fazer', 'Fazendo', '+/-', 'Feito', 'Não feito', 'Desnecessário'];
+  const KANBAN_STATUS_ORDER = ['Não feito', 'Desnecessário', 'A fazer', 'Fazendo', '+/-', 'Feito'];
   const PESO_PRIO = { 'Obrigatório': 3, 'Obrigatória': 3, 'Alta': 2, 'Baixa': 1 };
   const FATOR_ST = { 'Feito': 1, '+/-': 0.5 };
 
@@ -76,7 +77,7 @@
     if (s === '+/-') return 'st-parcial';
     if (s === 'Não feito') return 'st-nao-feito';
     if (s === 'Desnecessário') return 'st-desnecessario';
-    return '';
+    return 'st-a-fazer';
   }
 
   function isDoneStatus(s) {
@@ -240,6 +241,22 @@
     else if (state.activeTab === 'calendario') renderCalendario();
   }
 
+  let draggedItemId = null;
+
+  async function updateItemStatus(item, novoStatus) {
+    if (!item || item.status === novoStatus) return;
+    const statusAnterior = item.status;
+    item.status = novoStatus;
+    renderCurrent();
+
+    const res = await apiTarefas({ acao: 'editar', id: item.id, status: novoStatus });
+    if (!res.ok) {
+      item.status = statusAnterior;
+      renderCurrent();
+      showFeedback(res.erro || 'Erro ao atualizar status.', true);
+    }
+  }
+
   // ===== CRIAÇÃO DE CARD REUTILIZÁVEL =====
   function buildItemCard(item, { compact = false, showDays = false, showDate = false } = {}) {
     const card = document.createElement('div');
@@ -306,18 +323,8 @@
       if (st === item.status) opt.selected = true;
       sel.appendChild(opt);
     }
-    sel.addEventListener('change', async () => {
-      const novoStatus = sel.value;
-      sel.disabled = true;
-      const res = await apiTarefas({ acao: 'editar', id: item.id, status: novoStatus });
-      sel.disabled = false;
-      if (!res.ok) {
-        sel.value = item.status;
-        showFeedback(res.erro || 'Erro ao atualizar status.', true);
-        return;
-      }
-      item.status = novoStatus;
-      renderCurrent();
+    sel.addEventListener('change', () => {
+      updateItemStatus(item, sel.value);
     });
     actions.appendChild(sel);
 
@@ -338,6 +345,112 @@
     }
 
     card.appendChild(actions);
+    return card;
+  }
+
+  // ===== CARD DO KANBAN (ARRÁSTAVEL) =====
+  function buildKanbanCard(item, { showDays = false } = {}) {
+    const card = document.createElement('div');
+    card.className = `kanban-card ${prioClass(item.prioridade)}${isDoneStatus(item.status) ? ' is-done' : ''}`;
+    card.draggable = true;
+    card.dataset.itemId = item.id;
+
+    card.addEventListener('dragstart', (e) => {
+      if (e.target && e.target.closest && e.target.closest('select, button')) {
+        e.preventDefault();
+        return;
+      }
+      draggedItemId = item.id;
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', item.id);
+      }
+      requestAnimationFrame(() => card.classList.add('is-dragging'));
+    });
+
+    card.addEventListener('dragend', () => {
+      draggedItemId = null;
+      card.classList.remove('is-dragging');
+      el.rotinaList.querySelectorAll('.kanban-col.is-drag-over').forEach((c) => c.classList.remove('is-drag-over'));
+    });
+
+    const head = document.createElement('div');
+    head.className = 'kanban-card-head';
+
+    const title = document.createElement('span');
+    title.className = 'task-title';
+    title.textContent = item.titulo;
+    head.appendChild(title);
+
+    card.appendChild(head);
+
+    const badges = document.createElement('div');
+    badges.className = 'kanban-card-badges';
+
+    const prioBadge = document.createElement('span');
+    prioBadge.className = `badge ${prioClass(item.prioridade)}`;
+    prioBadge.textContent = item.prioridade || 'Baixa';
+    badges.appendChild(prioBadge);
+
+    if (item.hora) {
+      const hBadge = document.createElement('span');
+      hBadge.className = 'badge time-badge';
+      hBadge.textContent = item.hora;
+      badges.appendChild(hBadge);
+    }
+    card.appendChild(badges);
+
+    if (showDays && Array.isArray(item.dias_semana) && item.dias_semana.length) {
+      const meta = document.createElement('div');
+      meta.className = 'task-meta';
+      meta.textContent = item.dias_semana.length === 7 ? 'Todos os dias' : item.dias_semana.join(', ');
+      card.appendChild(meta);
+    }
+
+    if (item.observacao) {
+      const obs = document.createElement('div');
+      obs.className = 'task-obs kanban-obs';
+      obs.textContent = item.observacao;
+      card.appendChild(obs);
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 'kanban-card-footer';
+
+    const sel = document.createElement('select');
+    sel.className = `status-select kanban-status-select ${statusClass(item.status)}`;
+    sel.setAttribute('aria-label', `Status de ${item.titulo}`);
+    for (const st of STATUS_LIST) {
+      const opt = document.createElement('option');
+      opt.value = st;
+      opt.textContent = st;
+      if (st === item.status) opt.selected = true;
+      sel.appendChild(opt);
+    }
+    sel.addEventListener('change', () => {
+      updateItemStatus(item, sel.value);
+    });
+    footer.appendChild(sel);
+
+    const btnWrap = document.createElement('div');
+    btnWrap.className = 'kanban-card-btns';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'mini-btn';
+    editBtn.textContent = 'Editar';
+    editBtn.addEventListener('click', () => openModalEdit(item));
+    btnWrap.appendChild(editBtn);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'mini-btn danger';
+    delBtn.textContent = 'Excluir';
+    delBtn.addEventListener('click', () => confirmDeleteItem(item));
+    btnWrap.appendChild(delBtn);
+
+    footer.appendChild(btnWrap);
+    card.appendChild(footer);
     return card;
   }
 
@@ -392,6 +505,7 @@
 
     el.rotinaList.innerHTML = '';
     if (!listaRotina.length) {
+      el.rotinaList.classList.add('is-empty');
       const empty = document.createElement('div');
       empty.className = 'empty-list';
       empty.textContent = isTodas
@@ -399,8 +513,85 @@
         : `Nenhuma tarefa de rotina para ${state.selectedDay}.`;
       el.rotinaList.appendChild(empty);
     } else {
+      el.rotinaList.classList.remove('is-empty');
+      const porStatus = {};
+      for (const st of KANBAN_STATUS_ORDER) porStatus[st] = [];
       for (const r of listaRotina) {
-        el.rotinaList.appendChild(buildItemCard(r, { showDays: isTodas }));
+        const st = KANBAN_STATUS_ORDER.includes(r.status) ? r.status : 'A fazer';
+        porStatus[st].push(r);
+      }
+
+      for (const st of KANBAN_STATUS_ORDER) {
+        const col = document.createElement('div');
+        col.className = `kanban-col ${statusClass(st)}`;
+        col.dataset.status = st;
+
+        col.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          col.classList.add('is-drag-over');
+        });
+        col.addEventListener('dragenter', (e) => {
+          e.preventDefault();
+          col.classList.add('is-drag-over');
+        });
+        col.addEventListener('dragleave', (e) => {
+          if (!col.contains(e.relatedTarget)) {
+            col.classList.remove('is-drag-over');
+          }
+        });
+        col.addEventListener('drop', (e) => {
+          e.preventDefault();
+          col.classList.remove('is-drag-over');
+          const id = draggedItemId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+          draggedItemId = null;
+          if (!id) return;
+          const item = state.rotina.find((x) => x.id === id);
+          if (item && item.status !== st) {
+            updateItemStatus(item, st);
+          }
+        });
+
+        const colHead = document.createElement('div');
+        colHead.className = 'kanban-col-head';
+
+        const colTitleWrap = document.createElement('div');
+        colTitleWrap.className = 'kanban-col-title-wrap';
+
+        const dot = document.createElement('span');
+        dot.className = `kanban-dot ${statusClass(st)}`;
+        colTitleWrap.appendChild(dot);
+
+        const colTitle = document.createElement('span');
+        colTitle.className = 'kanban-col-title';
+        colTitle.textContent = st;
+        colTitleWrap.appendChild(colTitle);
+
+        colHead.appendChild(colTitleWrap);
+
+        const colCount = document.createElement('span');
+        colCount.className = 'count-pill';
+        colCount.textContent = String(porStatus[st].length);
+        colHead.appendChild(colCount);
+
+        col.appendChild(colHead);
+
+        const colBody = document.createElement('div');
+        colBody.className = 'kanban-col-body';
+
+        if (!porStatus[st].length) {
+          const dropHint = document.createElement('div');
+          dropHint.className = 'kanban-empty';
+          dropHint.textContent = 'Arraste uma tarefa aqui';
+          colBody.appendChild(dropHint);
+        } else {
+          for (const r of porStatus[st]) {
+            colBody.appendChild(buildKanbanCard(r, { showDays: isTodas }));
+          }
+        }
+
+        col.appendChild(colBody);
+        el.rotinaList.appendChild(col);
       }
     }
 
