@@ -24,6 +24,11 @@
 		reverse_proxy n8n:5678
 	}
 
+	handle /api/tarefas {
+		rewrite * /webhook/ata/tarefas
+		reverse_proxy n8n:5678
+	}
+
 	handle /api/* {
 		header Content-Type application/json
 		respond `{"ok":false,"erro":"Rota não permitida pelo gateway do ATA."}` 404
