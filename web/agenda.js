@@ -1,0 +1,881 @@
+(() => {
+  const DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const MESES_PT = [
+    'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+    'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  ];
+  const STATUS_LIST = ['A fazer', 'Fazendo', '+/-', 'Feito', 'Não feito', 'Desnecessário'];
+  const PESO_PRIO = { 'Obrigatório': 3, 'Obrigatória': 3, 'Alta': 2, 'Baixa': 1 };
+  const FATOR_ST = { 'Feito': 1, '+/-': 0.5 };
+
+  let getSessionFn = () => null;
+  let onUnauthorizedFn = () => {};
+
+  const state = {
+    loaded: false,
+    loading: false,
+    dirty: true,
+    activeTab: 'chat',
+    hojeData: localIsoDate(new Date()),
+    hojeDia: DIAS_SEMANA[new Date().getDay()],
+    selectedDay: DIAS_SEMANA[new Date().getDay()], // ou 'TODAS'
+    calYear: new Date().getFullYear(),
+    calMonth: new Date().getMonth(), // 0-11
+    calSelectedDate: localIsoDate(new Date()),
+    calMode: 'month', // 'month' | 'list'
+    calListFilter: 'todos',
+    rotina: [],
+    pendencias: [],
+    eventos: [],
+  };
+
+  function localIsoDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatDateBr(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function weekdayFromIso(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return state.hojeDia;
+    const [y, m, d] = iso.split('-').map(Number);
+    return DIAS_SEMANA[new Date(y, m - 1, d).getDay()];
+  }
+
+  function prioClass(p) {
+    if (p === 'Obrigatório' || p === 'Obrigatória') return 'prio-obrigatorio';
+    if (p === 'Alta') return 'prio-alta';
+    return 'prio-baixa';
+  }
+
+  function pesoPrioridade(p) {
+    return PESO_PRIO[p] || 1;
+  }
+
+  function ordenarPorPrioridade(lista) {
+    return lista.slice().sort((a, b) => {
+      const diffPrio = pesoPrioridade(b.prioridade) - pesoPrioridade(a.prioridade);
+      if (diffPrio !== 0) return diffPrio;
+      const ha = a.hora || '99:99';
+      const hb = b.hora || '99:99';
+      if (ha !== hb) return ha.localeCompare(hb);
+      return (a.titulo || '').localeCompare(b.titulo || '', 'pt-BR', { sensitivity: 'base' });
+    });
+  }
+
+  function statusClass(s) {
+    if (s === 'Feito') return 'st-feito';
+    if (s === 'Fazendo') return 'st-fazendo';
+    if (s === '+/-') return 'st-parcial';
+    if (s === 'Não feito') return 'st-nao-feito';
+    if (s === 'Desnecessário') return 'st-desnecessario';
+    return '';
+  }
+
+  function isDoneStatus(s) {
+    return s === 'Feito' || s === 'Desnecessário';
+  }
+
+  // ===== ELEMENTOS =====
+  const el = {
+    tarefasSubtitle: document.getElementById('tarefas-subtitle'),
+    tarefasFeedback: document.getElementById('tarefas-feedback'),
+    btnResetRotina: document.getElementById('btn-reset-rotina'),
+    btnNovaTarefa: document.getElementById('btn-nova-tarefa'),
+    btnNovaPendencia: document.getElementById('btn-nova-pendencia'),
+    scorePoints: document.getElementById('score-points'),
+    scoreDone: document.getElementById('score-done'),
+    scorePct: document.getElementById('score-pct'),
+    scoreBarFill: document.getElementById('score-bar-fill'),
+    dayPills: document.getElementById('day-pills'),
+    rotinaHeading: document.getElementById('rotina-heading'),
+    rotinaCount: document.getElementById('rotina-count'),
+    rotinaList: document.getElementById('rotina-list'),
+    pendenciasList: document.getElementById('pendencias-list'),
+
+    calPrev: document.getElementById('cal-prev'),
+    calNext: document.getElementById('cal-next'),
+    calToday: document.getElementById('cal-today'),
+    calMonthLabel: document.getElementById('cal-month-label'),
+    calModeMonth: document.getElementById('cal-mode-month'),
+    calModeList: document.getElementById('cal-mode-list'),
+    btnNovoEvento: document.getElementById('btn-novo-evento'),
+    btnEventoNoDia: document.getElementById('btn-evento-no-dia'),
+    calFeedback: document.getElementById('cal-feedback'),
+    calMonthView: document.getElementById('cal-month-view'),
+    calListView: document.getElementById('cal-list-view'),
+    calGrid: document.getElementById('cal-grid'),
+    calDayModal: document.getElementById('cal-day-modal'),
+    calDayModalClose: document.getElementById('cal-day-modal-close'),
+    calDayTitle: document.getElementById('cal-day-title'),
+    calDayEvents: document.getElementById('cal-day-events'),
+    calAllEvents: document.getElementById('cal-all-events'),
+
+    modal: document.getElementById('agenda-modal'),
+    modalTitle: document.getElementById('modal-title'),
+    modalClose: document.getElementById('modal-close'),
+    modalTypeTabs: document.getElementById('modal-type-tabs'),
+    form: document.getElementById('agenda-form'),
+    fieldId: document.getElementById('field-id'),
+    fieldTipo: document.getElementById('field-tipo'),
+    fieldTitulo: document.getElementById('field-titulo'),
+    groupDias: document.getElementById('group-dias'),
+    fieldDiasGrid: document.getElementById('field-dias-grid'),
+    btnDiasTodos: document.getElementById('btn-dias-todos'),
+    btnDiasUteis: document.getElementById('btn-dias-uteis'),
+    groupEventoMeta: document.getElementById('group-evento-meta'),
+    fieldData: document.getElementById('field-data'),
+    fieldCategoria: document.getElementById('field-categoria'),
+    groupHora: document.getElementById('group-hora'),
+    fieldHora: document.getElementById('field-hora'),
+    fieldPrioridade: document.getElementById('field-prioridade'),
+    fieldStatus: document.getElementById('field-status'),
+    fieldObs: document.getElementById('field-obs'),
+    modalError: document.getElementById('modal-error'),
+    modalDelete: document.getElementById('modal-delete'),
+    modalCancel: document.getElementById('modal-cancel'),
+    modalSave: document.getElementById('modal-save'),
+  };
+
+  let feedbackTimer = null;
+  function showFeedback(msg, isError = false) {
+    const target = state.activeTab === 'calendario' ? el.calFeedback : el.tarefasFeedback;
+    if (!target) return;
+    target.textContent = msg;
+    target.classList.toggle('error', isError);
+    target.classList.remove('hidden');
+    clearTimeout(feedbackTimer);
+    if (!isError) {
+      feedbackTimer = setTimeout(() => target.classList.add('hidden'), 3500);
+    }
+  }
+
+  function clearFeedback() {
+    if (el.tarefasFeedback) el.tarefasFeedback.classList.add('hidden');
+    if (el.calFeedback) el.calFeedback.classList.add('hidden');
+  }
+
+  // ===== API =====
+  async function apiTarefas(body) {
+    const sess = getSessionFn();
+    if (!sess || !sess.token) return { ok: false, erro: 'Sessão não autenticada.' };
+
+    const resp = await fetch('/api/tarefas', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${sess.token}`,
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (resp.status === 401) {
+      onUnauthorizedFn();
+      return { ok: false, erro: 'Sessão expirada.' };
+    }
+
+    let data = {};
+    try {
+      data = await resp.json();
+    } catch (_) {
+      return { ok: false, erro: `Resposta inválida do servidor (${resp.status}).` };
+    }
+    if (!resp.ok || !data.ok) {
+      return { ok: false, erro: data.erro || `Erro no servidor (${resp.status}).` };
+    }
+    return data;
+  }
+
+  async function fetchAll(force = false) {
+    if (state.loading) return;
+    if (!force && state.loaded && !state.dirty) {
+      renderCurrent();
+      return;
+    }
+    state.loading = true;
+    clearFeedback();
+    if (!state.loaded && el.tarefasSubtitle) {
+      el.tarefasSubtitle.textContent = 'Carregando dados do Obsidian...';
+    }
+    try {
+      const data = await apiTarefas({ acao: 'listar', tipo: 'todos' });
+      if (!data.ok) {
+        showFeedback(data.erro || 'Não foi possível carregar as tarefas.', true);
+        return;
+      }
+      if (data.hoje && data.hoje.data) {
+        const eraHoje = state.selectedDay === state.hojeDia;
+        state.hojeData = data.hoje.data;
+        state.hojeDia = data.hoje.dia_semana || weekdayFromIso(data.hoje.data);
+        if (!state.loaded || eraHoje) state.selectedDay = state.hojeDia;
+        if (!state.loaded) {
+          state.calSelectedDate = state.hojeData;
+          const [y, m] = state.hojeData.split('-').map(Number);
+          state.calYear = y;
+          state.calMonth = m - 1;
+        }
+      }
+      state.rotina = Array.isArray(data.rotina) ? data.rotina : [];
+      state.pendencias = Array.isArray(data.pendencias) ? data.pendencias : [];
+      state.eventos = Array.isArray(data.eventos) ? data.eventos : [];
+      state.loaded = true;
+      state.dirty = false;
+      renderCurrent();
+    } catch (_) {
+      showFeedback('Falha de conexão ao buscar tarefas e calendário.', true);
+    } finally {
+      state.loading = false;
+    }
+  }
+
+  function renderCurrent() {
+    if (state.activeTab === 'tarefas') renderTarefas();
+    else if (state.activeTab === 'calendario') renderCalendario();
+  }
+
+  // ===== CRIAÇÃO DE CARD REUTILIZÁVEL =====
+  function buildItemCard(item, { compact = false, showDays = false, showDate = false } = {}) {
+    const card = document.createElement('div');
+    card.className = `task-card${isDoneStatus(item.status) ? ' is-done' : ''}`;
+
+    const main = document.createElement('div');
+    main.className = 'task-main';
+
+    const titleRow = document.createElement('div');
+    titleRow.className = 'task-title-row';
+
+    const title = document.createElement('span');
+    title.className = 'task-title';
+    title.textContent = item.titulo;
+    titleRow.appendChild(title);
+
+    const prioBadge = document.createElement('span');
+    prioBadge.className = `badge ${prioClass(item.prioridade)}`;
+    prioBadge.textContent = item.prioridade || 'Baixa';
+    titleRow.appendChild(prioBadge);
+
+    if (item.hora) {
+      const hBadge = document.createElement('span');
+      hBadge.className = 'badge time-badge';
+      hBadge.textContent = item.hora;
+      titleRow.appendChild(hBadge);
+    }
+
+    main.appendChild(titleRow);
+
+    const metaParts = [];
+    if (showDate && item.data) metaParts.push(`${formatDateBr(item.data)} (${weekdayFromIso(item.data)})`);
+    if (showDays && Array.isArray(item.dias_semana) && item.dias_semana.length) {
+      metaParts.push(item.dias_semana.length === 7 ? 'Todos os dias' : item.dias_semana.join(', '));
+    }
+    if (item.tipo === 'evento' && item.categoria) metaParts.push(item.categoria);
+
+    if (metaParts.length) {
+      const meta = document.createElement('div');
+      meta.className = 'task-meta';
+      meta.textContent = metaParts.join(' • ');
+      main.appendChild(meta);
+    }
+
+    if (item.observacao && !compact) {
+      const obs = document.createElement('div');
+      obs.className = 'task-obs';
+      obs.textContent = item.observacao;
+      main.appendChild(obs);
+    }
+
+    card.appendChild(main);
+
+    const actions = document.createElement('div');
+    actions.className = 'task-actions';
+
+    const sel = document.createElement('select');
+    sel.className = `status-select ${statusClass(item.status)}`;
+    sel.setAttribute('aria-label', `Status de ${item.titulo}`);
+    for (const st of STATUS_LIST) {
+      const opt = document.createElement('option');
+      opt.value = st;
+      opt.textContent = st;
+      if (st === item.status) opt.selected = true;
+      sel.appendChild(opt);
+    }
+    sel.addEventListener('change', async () => {
+      const novoStatus = sel.value;
+      sel.disabled = true;
+      const res = await apiTarefas({ acao: 'editar', id: item.id, status: novoStatus });
+      sel.disabled = false;
+      if (!res.ok) {
+        sel.value = item.status;
+        showFeedback(res.erro || 'Erro ao atualizar status.', true);
+        return;
+      }
+      item.status = novoStatus;
+      renderCurrent();
+    });
+    actions.appendChild(sel);
+
+    if (!compact) {
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'mini-btn';
+      editBtn.textContent = 'Editar';
+      editBtn.addEventListener('click', () => openModalEdit(item));
+      actions.appendChild(editBtn);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'mini-btn danger';
+      delBtn.textContent = 'Excluir';
+      delBtn.addEventListener('click', () => confirmDeleteItem(item));
+      actions.appendChild(delBtn);
+    }
+
+    card.appendChild(actions);
+    return card;
+  }
+
+  // ===== ABA TAREFAS DIÁRIAS =====
+  function renderTarefas() {
+    el.tarefasSubtitle.textContent = `Hoje: ${state.hojeDia}, ${formatDateBr(state.hojeData)} • Salvo em ATA/Tarefas/rotina.md`;
+
+    // Pills de dia da semana
+    el.dayPills.innerHTML = '';
+    const opcoes = [...DIAS_SEMANA.map((d, idx) => ({ key: d, label: d === state.hojeDia ? `${DIAS_CURTOS[idx]} (Hoje)` : DIAS_CURTOS[idx] })), { key: 'TODAS', label: 'Todas' }];
+    for (const op of opcoes) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `pill${state.selectedDay === op.key ? ' active' : ''}${op.key === state.hojeDia ? ' is-today' : ''}`;
+      btn.textContent = op.label;
+      btn.addEventListener('click', () => {
+        state.selectedDay = op.key;
+        renderTarefas();
+      });
+      el.dayPills.appendChild(btn);
+    }
+
+    // Filtrar e ordenar rotina por prioridade (Obrigatório -> Alta -> Baixa)
+    const isTodas = state.selectedDay === 'TODAS';
+    const listaRotina = ordenarPorPrioridade(
+      isTodas
+        ? state.rotina
+        : state.rotina.filter((r) => Array.isArray(r.dias_semana) && r.dias_semana.includes(state.selectedDay))
+    );
+
+    // Pontos do Dia (para o dia selecionado, ou hoje se em "Todas")
+    const baseScore = isTodas
+      ? state.rotina.filter((r) => Array.isArray(r.dias_semana) && r.dias_semana.includes(state.hojeDia))
+      : listaRotina;
+    let ptsObtidos = 0;
+    let ptsPossiveis = 0;
+    let feitas = 0;
+    for (const r of baseScore) {
+      const peso = PESO_PRIO[r.prioridade] || 1;
+      if (r.status !== 'Desnecessário') ptsPossiveis += peso;
+      ptsObtidos += peso * (FATOR_ST[r.status] || 0);
+      if (r.status === 'Feito') feitas++;
+    }
+    const pct = ptsPossiveis > 0 ? Math.round((ptsObtidos / ptsPossiveis) * 100) : 0;
+    el.scorePoints.textContent = `${Number(ptsObtidos.toFixed(1))} / ${ptsPossiveis} pts`;
+    el.scoreDone.textContent = `${feitas}/${baseScore.length} concluídas (${isTodas ? state.hojeDia : state.selectedDay})`;
+    el.scorePct.textContent = `${pct}%`;
+    el.scoreBarFill.style.width = `${Math.min(100, pct)}%`;
+
+    el.rotinaHeading.textContent = isTodas ? 'Rotina Semanal — Todas' : `Rotina de ${state.selectedDay}`;
+    el.rotinaCount.textContent = String(listaRotina.length);
+
+    el.rotinaList.innerHTML = '';
+    if (!listaRotina.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-list';
+      empty.textContent = isTodas
+        ? 'Nenhuma tarefa cadastrada na rotina ainda. Clique em "+ Nova tarefa" para começar.'
+        : `Nenhuma tarefa de rotina para ${state.selectedDay}.`;
+      el.rotinaList.appendChild(empty);
+    } else {
+      for (const r of listaRotina) {
+        el.rotinaList.appendChild(buildItemCard(r, { showDays: isTodas }));
+      }
+    }
+
+    // Pendências (STAND-BY) ordenadas por prioridade
+    const listaPen = ordenarPorPrioridade(state.pendencias);
+
+    el.pendenciasList.innerHTML = '';
+    if (!listaPen.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-list';
+      empty.textContent = 'Nenhuma pendência cadastrada.';
+      el.pendenciasList.appendChild(empty);
+    } else {
+      for (const p of listaPen) {
+        el.pendenciasList.appendChild(buildItemCard(p));
+      }
+    }
+  }
+
+  // ===== ABA CALENDÁRIO =====
+  function renderCalendario() {
+    el.calMonthLabel.textContent = `${MESES_PT[state.calMonth]} ${state.calYear}`;
+    el.calModeMonth.classList.toggle('active', state.calMode === 'month');
+    el.calModeList.classList.toggle('active', state.calMode === 'list');
+    el.calMonthView.classList.toggle('hidden', state.calMode !== 'month');
+    el.calListView.classList.toggle('hidden', state.calMode !== 'list');
+
+    if (state.calMode === 'month') {
+      renderCalendarGrid();
+      if (el.calDayModal && !el.calDayModal.classList.contains('hidden')) {
+        renderCalendarDayModal();
+      }
+    } else {
+      renderCalendarList();
+    }
+  }
+
+  function renderCalendarGrid() {
+    el.calGrid.innerHTML = '';
+    const firstOfMonth = new Date(state.calYear, state.calMonth, 1);
+    const startOffset = firstOfMonth.getDay(); // 0=Dom
+    const startDate = new Date(state.calYear, state.calMonth, 1 - startOffset);
+    const maxChips = window.innerWidth <= 640 ? 2 : 3;
+
+    const eventosPorDia = {};
+    for (const ev of state.eventos) {
+      if (!ev.data) continue;
+      if (!eventosPorDia[ev.data]) eventosPorDia[ev.data] = [];
+      eventosPorDia[ev.data].push(ev);
+    }
+
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+      const iso = localIsoDate(d);
+      const inMonth = d.getMonth() === state.calMonth;
+      const dayEvs = eventosPorDia[iso] || [];
+
+      const cell = document.createElement('div');
+      cell.setAttribute('role', 'button');
+      cell.tabIndex = 0;
+      cell.className = `cal-cell${inMonth ? '' : ' other-month'}${iso === state.hojeData ? ' is-today' : ''}${iso === state.calSelectedDate ? ' selected' : ''}`;
+      cell.setAttribute('aria-label', `${weekdayFromIso(iso)}, ${formatDateBr(iso)}${dayEvs.length ? ` (${dayEvs.length} evento${dayEvs.length > 1 ? 's' : ''})` : ''}`);
+
+      const handleCellActivate = () => {
+        state.calSelectedDate = iso;
+        if (!inMonth) {
+          state.calYear = d.getFullYear();
+          state.calMonth = d.getMonth();
+        }
+        renderCalendario();
+        if (dayEvs.length > 0) {
+          openDayModal(iso);
+        } else {
+          openModalCreate('evento', { data: iso });
+        }
+      };
+
+      cell.addEventListener('click', handleCellActivate);
+      cell.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleCellActivate();
+        }
+      });
+
+      const num = document.createElement('span');
+      num.className = 'cal-day-num';
+      num.textContent = String(d.getDate());
+      cell.appendChild(num);
+
+      if (dayEvs.length) {
+        const list = document.createElement('div');
+        list.className = 'cal-cell-events';
+        for (const ev of dayEvs.slice(0, maxChips)) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `cal-mini-chip ${prioClass(ev.prioridade)}${isDoneStatus(ev.status) ? ' is-done' : ''}`;
+          const label = ev.hora ? `${ev.hora} ${ev.titulo}` : ev.titulo;
+          chip.textContent = label;
+          chip.title = label;
+          chip.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.calSelectedDate = iso;
+            openModalEdit(ev);
+          });
+          list.appendChild(chip);
+        }
+        if (dayEvs.length > maxChips) {
+          const more = document.createElement('div');
+          more.className = 'cal-more';
+          more.textContent = `+${dayEvs.length - maxChips} mais`;
+          list.appendChild(more);
+        }
+        cell.appendChild(list);
+      }
+
+      el.calGrid.appendChild(cell);
+    }
+  }
+
+  function renderCalendarDayModal() {
+    const iso = state.calSelectedDate;
+    const diaSem = weekdayFromIso(iso);
+    el.calDayTitle.textContent = `${diaSem}, ${formatDateBr(iso)}`;
+
+    const evs = state.eventos.filter((e) => e.data === iso);
+    el.calDayEvents.innerHTML = '';
+    if (!evs.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-list';
+      empty.textContent = 'Nenhum evento agendado para esta data.';
+      el.calDayEvents.appendChild(empty);
+    } else {
+      for (const ev of evs) {
+        el.calDayEvents.appendChild(buildItemCard(ev));
+      }
+    }
+  }
+
+  function openDayModal(iso) {
+    state.calSelectedDate = iso;
+    renderCalendarDayModal();
+    el.calDayModal.classList.remove('hidden');
+  }
+
+  function closeDayModal() {
+    if (el.calDayModal) el.calDayModal.classList.add('hidden');
+  }
+
+  function renderCalendarList() {
+    const monthPrefix = `${state.calYear}-${String(state.calMonth + 1).padStart(2, '0')}-`;
+    let lista = state.eventos.filter((e) => typeof e.data === 'string' && e.data.startsWith(monthPrefix));
+    if (state.calListFilter === 'pendentes') {
+      lista = lista.filter((e) => e.status === 'A fazer');
+    } else if (state.calListFilter === 'Obrigatório') {
+      lista = lista.filter((e) => e.prioridade === 'Obrigatório' || e.prioridade === 'Obrigatória');
+    } else if (['Alta', 'Baixa'].includes(state.calListFilter)) {
+      lista = lista.filter((e) => e.prioridade === state.calListFilter);
+    }
+
+    el.calAllEvents.innerHTML = '';
+    if (!lista.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-list';
+      empty.textContent = 'Nenhum evento encontrado neste mês para este filtro.';
+      el.calAllEvents.appendChild(empty);
+      return;
+    }
+    for (const ev of lista) {
+      el.calAllEvents.appendChild(buildItemCard(ev, { showDate: true }));
+    }
+  }
+
+  // ===== MODAL CRIAR / EDITAR =====
+  let modalDaysSelection = new Set();
+
+  function renderDaysToggleGrid() {
+    el.fieldDiasGrid.innerHTML = '';
+    DIAS_SEMANA.forEach((dia, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `day-toggle${modalDaysSelection.has(dia) ? ' active' : ''}`;
+      btn.textContent = DIAS_CURTOS[idx];
+      btn.title = dia;
+      btn.addEventListener('click', () => {
+        if (modalDaysSelection.has(dia)) modalDaysSelection.delete(dia);
+        else modalDaysSelection.add(dia);
+        renderDaysToggleGrid();
+      });
+      el.fieldDiasGrid.appendChild(btn);
+    });
+  }
+
+  function setModalType(tipo) {
+    el.fieldTipo.value = tipo;
+    el.modalTypeTabs.querySelectorAll('[data-modal-type]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.modalType === tipo);
+    });
+    el.groupDias.classList.toggle('hidden', tipo !== 'rotina');
+    el.groupEventoMeta.classList.toggle('hidden', tipo !== 'evento');
+    el.groupHora.classList.toggle('hidden', tipo === 'pendencia');
+    el.fieldData.required = tipo === 'evento';
+  }
+
+  function openModalCreate(defaultType = 'rotina', defaults = {}) {
+    el.modalError.classList.add('hidden');
+    el.fieldId.value = '';
+    el.modalTitle.textContent = defaultType === 'evento'
+      ? 'Novo evento'
+      : (defaultType === 'pendencia' ? 'Nova pendência' : 'Nova tarefa na rotina');
+    el.modalTypeTabs.classList.remove('hidden');
+    el.modalDelete.classList.add('hidden');
+
+    el.fieldTitulo.value = '';
+    el.fieldData.value = defaults.data || state.calSelectedDate || state.hojeData;
+    el.fieldHora.value = '';
+    el.fieldCategoria.value = '';
+    el.fieldPrioridade.value = 'Baixa';
+    el.fieldStatus.value = 'A fazer';
+    el.fieldObs.value = '';
+
+    modalDaysSelection = new Set(
+      defaults.dias_semana || [state.selectedDay !== 'TODAS' ? state.selectedDay : state.hojeDia]
+    );
+    renderDaysToggleGrid();
+    setModalType(defaultType);
+    el.modal.classList.remove('hidden');
+    el.fieldTitulo.focus();
+  }
+
+  function openModalEdit(item) {
+    el.modalError.classList.add('hidden');
+    el.fieldId.value = item.id;
+    el.modalTitle.textContent = item.tipo === 'evento'
+      ? 'Editar evento'
+      : (item.tipo === 'pendencia' ? 'Editar pendência' : 'Editar tarefa da rotina');
+    el.modalTypeTabs.classList.add('hidden');
+    el.modalDelete.classList.remove('hidden');
+
+    el.fieldTitulo.value = item.titulo || '';
+    el.fieldData.value = item.data || '';
+    el.fieldHora.value = item.hora || '';
+    el.fieldCategoria.value = item.categoria || '';
+    el.fieldPrioridade.value = item.prioridade || 'Baixa';
+    el.fieldStatus.value = item.status || 'A fazer';
+    el.fieldObs.value = item.observacao || '';
+
+    modalDaysSelection = new Set(Array.isArray(item.dias_semana) ? item.dias_semana : []);
+    renderDaysToggleGrid();
+    setModalType(item.tipo || 'rotina');
+    el.modal.classList.remove('hidden');
+    el.fieldTitulo.focus();
+  }
+
+  function closeModal() {
+    el.modal.classList.add('hidden');
+  }
+
+  async function confirmDeleteItem(item) {
+    if (!window.confirm(`Excluir "${item.titulo}"? Essa ação remove o item do Obsidian (fica registrado no Histórico).`)) {
+      return false;
+    }
+    const res = await apiTarefas({ acao: 'apagar', id: item.id });
+    if (!res.ok) {
+      showFeedback(res.erro || 'Não foi possível excluir o item.', true);
+      return false;
+    }
+    state.dirty = true;
+    await fetchAll(true);
+    showFeedback(`"${item.titulo}" excluído.`);
+    return true;
+  }
+
+  // ===== EVENTOS DE UI =====
+  function bindEvents() {
+    el.btnNovaTarefa.addEventListener('click', () => openModalCreate('rotina'));
+    el.btnNovaPendencia.addEventListener('click', () => openModalCreate('pendencia'));
+    el.btnNovoEvento.addEventListener('click', () => openModalCreate('evento', { data: state.calSelectedDate }));
+    el.btnEventoNoDia.addEventListener('click', () => openModalCreate('evento', { data: state.calSelectedDate }));
+
+    el.btnResetRotina.addEventListener('click', async () => {
+      const isTodas = state.selectedDay === 'TODAS';
+      const msg = isTodas
+        ? 'Colocar TODAS as tarefas da rotina semanal para "A fazer"?'
+        : `Colocar todas as tarefas da rotina de ${state.selectedDay} para "A fazer"?`;
+      if (!window.confirm(msg)) return;
+
+      el.btnResetRotina.disabled = true;
+      const body = isTodas ? { acao: 'resetar_dia' } : { acao: 'resetar_dia', dia_semana: [state.selectedDay] };
+      const res = await apiTarefas(body);
+      el.btnResetRotina.disabled = false;
+      if (!res.ok) {
+        showFeedback(res.erro || 'Erro ao resetar tarefas.', true);
+        return;
+      }
+      state.dirty = true;
+      await fetchAll(true);
+      showFeedback(`${res.alteradas || 0} tarefa(s) redefinida(s) para "A fazer".`);
+    });
+
+    el.calPrev.addEventListener('click', () => {
+      state.calMonth--;
+      if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+      renderCalendario();
+    });
+    el.calNext.addEventListener('click', () => {
+      state.calMonth++;
+      if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+      renderCalendario();
+    });
+    el.calToday.addEventListener('click', () => {
+      const [y, m] = state.hojeData.split('-').map(Number);
+      state.calYear = y;
+      state.calMonth = m - 1;
+      state.calSelectedDate = state.hojeData;
+      renderCalendario();
+    });
+    el.calModeMonth.addEventListener('click', () => {
+      state.calMode = 'month';
+      renderCalendario();
+    });
+    el.calModeList.addEventListener('click', () => {
+      state.calMode = 'list';
+      renderCalendario();
+    });
+    el.calListView.querySelectorAll('[data-cal-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.calListFilter = btn.dataset.calFilter;
+        el.calListView.querySelectorAll('[data-cal-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderCalendarList();
+      });
+    });
+
+    el.modalTypeTabs.querySelectorAll('[data-modal-type]').forEach((btn) => {
+      btn.addEventListener('click', () => setModalType(btn.dataset.modalType));
+    });
+    el.btnDiasTodos.addEventListener('click', () => {
+      modalDaysSelection = new Set(DIAS_SEMANA);
+      renderDaysToggleGrid();
+    });
+    el.btnDiasUteis.addEventListener('click', () => {
+      modalDaysSelection = new Set(['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta']);
+      renderDaysToggleGrid();
+    });
+
+    el.modalClose.addEventListener('click', closeModal);
+    el.modalCancel.addEventListener('click', closeModal);
+    el.modal.addEventListener('click', (e) => {
+      if (e.target === el.modal) closeModal();
+    });
+    if (el.calDayModalClose) {
+      el.calDayModalClose.addEventListener('click', closeDayModal);
+    }
+    if (el.calDayModal) {
+      el.calDayModal.addEventListener('click', (e) => {
+        if (e.target === el.calDayModal) closeDayModal();
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (!el.modal.classList.contains('hidden')) closeModal();
+      else if (el.calDayModal && !el.calDayModal.classList.contains('hidden')) closeDayModal();
+    });
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(max-width: 640px)');
+      const onMqChange = () => {
+        if (state.activeTab === 'calendario' && state.calMode === 'month') renderCalendarGrid();
+      };
+      if (mq.addEventListener) mq.addEventListener('change', onMqChange);
+    }
+
+    el.modalDelete.addEventListener('click', async () => {
+      const id = el.fieldId.value;
+      const all = [...state.rotina, ...state.pendencias, ...state.eventos];
+      const item = all.find((x) => x.id === id);
+      if (!item) return;
+      const ok = await confirmDeleteItem(item);
+      if (ok) closeModal();
+    });
+
+    el.form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      el.modalError.classList.add('hidden');
+      const id = el.fieldId.value.trim();
+      const tipo = el.fieldTipo.value;
+      const titulo = el.fieldTitulo.value.trim();
+
+      if (!titulo) {
+        el.modalError.textContent = 'Informe o título.';
+        el.modalError.classList.remove('hidden');
+        return;
+      }
+      if (tipo === 'rotina' && modalDaysSelection.size === 0) {
+        el.modalError.textContent = 'Selecione pelo menos um dia da semana.';
+        el.modalError.classList.remove('hidden');
+        return;
+      }
+      if (tipo === 'evento' && !el.fieldData.value) {
+        el.modalError.textContent = 'Informe a data do evento.';
+        el.modalError.classList.remove('hidden');
+        return;
+      }
+
+      const payload = {
+        acao: id ? 'editar' : 'criar',
+        tipo,
+        titulo,
+        prioridade: el.fieldPrioridade.value,
+        status: el.fieldStatus.value,
+        observacao: el.fieldObs.value.trim(),
+      };
+      if (id) payload.id = id;
+      if (tipo === 'rotina') {
+        payload.dias_semana = DIAS_SEMANA.filter((d) => modalDaysSelection.has(d));
+        payload.hora = el.fieldHora.value || '';
+      } else if (tipo === 'pendencia') {
+        payload.secao = 'STAND-BY';
+      } else if (tipo === 'evento') {
+        payload.data = el.fieldData.value;
+        payload.hora = el.fieldHora.value || '';
+        payload.categoria = el.fieldCategoria.value.trim();
+      }
+
+      el.modalSave.disabled = true;
+      el.modalSave.textContent = 'Salvando...';
+      const res = await apiTarefas(payload);
+      el.modalSave.disabled = false;
+      el.modalSave.textContent = 'Salvar';
+
+      if (!res.ok) {
+        el.modalError.textContent = res.erro || 'Erro ao salvar.';
+        el.modalError.classList.remove('hidden');
+        return;
+      }
+
+      closeModal();
+      if (tipo === 'evento' && payload.data) {
+        state.calSelectedDate = payload.data;
+        const [y, m] = payload.data.split('-').map(Number);
+        state.calYear = y;
+        state.calMonth = m - 1;
+      }
+      state.dirty = true;
+      await fetchAll(true);
+      showFeedback(id ? 'Item atualizado no Obsidian.' : 'Item criado no Obsidian.');
+    });
+  }
+
+  window.AtaAgenda = {
+    init({ getSession, onUnauthorized }) {
+      getSessionFn = getSession;
+      onUnauthorizedFn = onUnauthorized;
+      bindEvents();
+    },
+    onTabActivated(tab) {
+      state.activeTab = tab;
+      if (tab === 'tarefas' || tab === 'calendario') {
+        fetchAll(false);
+      }
+    },
+    invalidate() {
+      state.dirty = true;
+      if (state.activeTab === 'tarefas' || state.activeTab === 'calendario') {
+        fetchAll(true);
+      }
+    },
+    reset() {
+      state.loaded = false;
+      state.dirty = true;
+      state.rotina = [];
+      state.pendencias = [];
+      state.eventos = [];
+      state.activeTab = 'chat';
+      closeModal();
+      closeDayModal();
+    },
+  };
+})();

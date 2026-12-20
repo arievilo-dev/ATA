@@ -11,7 +11,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icon.svg" />
-  <link rel="stylesheet" href="/styles.css?v=0.7.0" />
+  <link rel="stylesheet" href="/styles.css?v=0.11.0" />
 </head>
 <body>
   <!-- TELA DE LOGIN -->
@@ -64,11 +64,38 @@
       </div>
     </header>
 
+    <!-- NAVEGAÇÃO PRINCIPAL -->
+    <nav class="nav-tabs" aria-label="Áreas do ATA">
+      <button id="tab-chat" type="button" class="nav-tab active" data-tab="chat">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>Chat</span>
+      </button>
+      <button id="tab-tarefas" type="button" class="nav-tab" data-tab="tarefas">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 11l3 3L22 4"></path>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+        </svg>
+        <span>Tarefas Diárias</span>
+      </button>
+      <button id="tab-calendario" type="button" class="nav-tab" data-tab="calendario">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>Calendário</span>
+      </button>
+    </nav>
+
+    <!-- ABA 1: CHAT -->
     <main id="messages" class="messages">
       <div id="empty-state" class="empty-state">
         <img src="/icon.svg" alt="ATA" class="empty-logo" />
         <h2>Pronto para ajudar.</h2>
-        <p>Digite ou use o microfone para interagir com suas ferramentas.</p>
+        <p>Digite ou use o microfone para gerenciar suas tarefas, calendário e notas.</p>
         <div class="integrations" aria-label="Integrações conectadas">
           <div class="integration-badge" title="Obsidian conectado">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -78,18 +105,116 @@
             </svg>
             <span>Obsidian</span>
           </div>
-          <div class="integration-badge" title="Notion conectado">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 5.5L15.5 4l4.5 2v12.5L8.5 20 4 18V5.5z"></path>
-              <path d="M8.5 8.5v7"></path>
-              <path d="M8.5 8.5l5.5 7"></path>
-              <path d="M14 8.5v7"></path>
-            </svg>
-            <span>Notion</span>
-          </div>
         </div>
       </div>
     </main>
+
+    <!-- ABA 2: TAREFAS DIÁRIAS -->
+    <section id="panel-tarefas" class="agenda-panel hidden" aria-label="Tarefas Diárias">
+      <div class="agenda-container">
+        <div class="agenda-header">
+          <div>
+            <h2>Tarefas Diárias</h2>
+            <p id="tarefas-subtitle" class="agenda-subtitle">Carregando rotina...</p>
+          </div>
+          <div class="agenda-header-actions">
+            <button id="btn-reset-rotina" type="button" class="btn-outline" title="Colocar todas as tarefas da rotina para A fazer">
+              Tudo p/ A fazer
+            </button>
+            <button id="btn-nova-tarefa" type="button" class="btn-solid">
+              + Nova tarefa
+            </button>
+          </div>
+        </div>
+
+        <div id="tarefas-feedback" class="agenda-feedback hidden"></div>
+
+        <!-- RESUMO / PONTOS DO DIA -->
+        <div class="score-card">
+          <div class="score-top">
+            <div>
+              <div class="score-label">Pontos do Dia</div>
+              <div id="score-points" class="score-value">0 / 0 pts</div>
+            </div>
+            <div class="score-meta">
+              <span id="score-done">0/0 concluídas</span>
+              <span id="score-pct" class="score-pct">0%</span>
+            </div>
+          </div>
+          <div class="score-bar-track">
+            <div id="score-bar-fill" class="score-bar-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- FILTRO POR DIA DA SEMANA -->
+        <div id="day-pills" class="pill-row" role="tablist" aria-label="Filtrar por dia da semana"></div>
+
+        <!-- LISTA DA ROTINA SEMANAL -->
+        <div class="agenda-section">
+          <div class="section-head">
+            <h3 id="rotina-heading">Rotina Semanal</h3>
+            <span id="rotina-count" class="count-pill">0</span>
+          </div>
+          <div id="rotina-list" class="item-list"></div>
+        </div>
+
+        <!-- LISTA DE PENDÊNCIAS (STAND-BY) -->
+        <div class="agenda-section">
+          <div class="section-head">
+            <h3>Pendências (STAND-BY)</h3>
+            <div class="section-head-right">
+              <button id="btn-nova-pendencia" type="button" class="chip-btn">+ Pendência</button>
+            </div>
+          </div>
+          <div id="pendencias-list" class="item-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: CALENDÁRIO -->
+    <section id="panel-calendario" class="agenda-panel hidden" aria-label="Calendário">
+      <div class="agenda-container">
+        <div class="agenda-header">
+          <div class="cal-month-nav">
+            <button id="cal-prev" type="button" class="icon-btn" aria-label="Mês anterior">&lsaquo;</button>
+            <h2 id="cal-month-label">—</h2>
+            <button id="cal-next" type="button" class="icon-btn" aria-label="Próximo mês">&rsaquo;</button>
+            <button id="cal-today" type="button" class="chip-btn">Hoje</button>
+          </div>
+          <div class="agenda-header-actions">
+            <div class="segmented" role="group" aria-label="Modo de visualização">
+              <button id="cal-mode-month" type="button" class="seg-btn active">Mês</button>
+              <button id="cal-mode-list" type="button" class="seg-btn">Lista</button>
+            </div>
+            <button id="btn-novo-evento" type="button" class="btn-solid">+ Novo evento</button>
+          </div>
+        </div>
+
+        <div id="cal-feedback" class="agenda-feedback hidden"></div>
+
+        <!-- VISÃO MENSAL -->
+        <div id="cal-month-view" class="cal-layout">
+          <div class="cal-grid-wrap">
+            <div class="cal-weekdays">
+              <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+            </div>
+            <div id="cal-grid" class="cal-grid"></div>
+          </div>
+        </div>
+
+        <!-- VISÃO LISTA -->
+        <div id="cal-list-view" class="hidden">
+          <div class="pill-row">
+            <button type="button" class="pill active" data-cal-filter="todos">Todos</button>
+            <button type="button" class="pill" data-cal-filter="pendentes">Pendentes</button>
+            <button type="button" class="pill" data-cal-filter="Obrigatório">Obrigatório</button>
+            <button type="button" class="pill" data-cal-filter="Alta">Alta</button>
+            <button type="button" class="pill" data-cal-filter="Baixa">Baixa</button>
+          </div>
+          <div id="cal-all-events" class="item-list"></div>
+        </div>
+      </div>
+    </section>
 
     <!-- Barra de gravação ativa -->
     <div id="recording-bar" class="recording-bar hidden">
@@ -104,7 +229,7 @@
       </div>
     </div>
 
-    <!-- Barra de entrada -->
+    <!-- Barra de entrada (Chat) -->
     <footer id="composer-bar" class="composer">
       <button id="mic-btn" type="button" class="mic-btn" aria-label="Gravar comando de voz" title="Gravar comando de voz">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -128,6 +253,121 @@
     </footer>
   </section>
 
-  <script src="/app.js?v=0.7.0"></script>
+  <!-- MODAL DE EVENTOS DO DIA (CALENDÁRIO) -->
+  <div id="cal-day-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cal-day-title">
+    <div class="modal-card modal-card-day">
+      <div class="modal-head">
+        <h3 id="cal-day-title">Agenda do dia</h3>
+        <div class="modal-head-actions">
+          <button id="btn-evento-no-dia" type="button" class="btn-solid btn-sm">+ Evento</button>
+          <button id="cal-day-modal-close" type="button" class="icon-btn" aria-label="Fechar">&times;</button>
+        </div>
+      </div>
+      <div id="cal-day-events" class="item-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL CRIAR / EDITAR TAREFA OU EVENTO -->
+  <div id="agenda-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title">Nova tarefa</h3>
+        <button id="modal-close" type="button" class="icon-btn" aria-label="Fechar">&times;</button>
+      </div>
+
+      <div id="modal-type-tabs" class="segmented modal-type-tabs">
+        <button type="button" class="seg-btn active" data-modal-type="rotina">Rotina Semanal</button>
+        <button type="button" class="seg-btn" data-modal-type="pendencia">Pendência</button>
+        <button type="button" class="seg-btn" data-modal-type="evento">Evento</button>
+      </div>
+
+      <form id="agenda-form" class="modal-form">
+        <input type="hidden" id="field-id" />
+        <input type="hidden" id="field-tipo" value="rotina" />
+
+        <div class="form-group">
+          <label for="field-titulo">Título</label>
+          <input id="field-titulo" type="text" required placeholder="ex.: Academia, Consulta médica..." />
+        </div>
+
+        <!-- Campos de Rotina -->
+        <div id="group-dias" class="form-group">
+          <div class="label-row">
+            <label>Dias da Semana</label>
+            <div class="quick-days">
+              <button type="button" id="btn-dias-todos" class="link-btn">Todos</button>
+              <button type="button" id="btn-dias-uteis" class="link-btn">Seg–Sex</button>
+            </div>
+          </div>
+          <div id="field-dias-grid" class="days-toggle-grid"></div>
+        </div>
+
+        <!-- Campos de Evento -->
+        <div id="group-evento-meta" class="form-row hidden">
+          <div class="form-group">
+            <label for="field-data">Data</label>
+            <input id="field-data" type="date" />
+          </div>
+          <div class="form-group">
+            <label for="field-categoria">Categoria</label>
+            <input id="field-categoria" type="text" list="categorias-sugestoes" placeholder="ex.: Saúde, Trabalho" />
+            <datalist id="categorias-sugestoes">
+              <option value="Pessoal"></option>
+              <option value="Trabalho"></option>
+              <option value="Saúde"></option>
+              <option value="Faculdade"></option>
+              <option value="Família"></option>
+              <option value="Igreja"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <!-- Horário, Prioridade e Status -->
+        <div class="form-row">
+          <div id="group-hora" class="form-group">
+            <label for="field-hora">Horário</label>
+            <input id="field-hora" type="time" />
+          </div>
+          <div class="form-group">
+            <label for="field-prioridade">Prioridade</label>
+            <select id="field-prioridade">
+              <option value="Obrigatório">Obrigatório (3 pts)</option>
+              <option value="Alta">Alta (2 pts)</option>
+              <option value="Baixa" selected>Baixa (1 pt)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="field-status">Status</label>
+            <select id="field-status">
+              <option value="A fazer">A fazer</option>
+              <option value="Fazendo">Fazendo</option>
+              <option value="+/-">+/-</option>
+              <option value="Feito">Feito</option>
+              <option value="Não feito">Não feito</option>
+              <option value="Desnecessário">Desnecessário</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="field-obs">Observação</label>
+          <textarea id="field-obs" rows="2" placeholder="Detalhes opcionais..."></textarea>
+        </div>
+
+        <div id="modal-error" class="alert-error hidden"></div>
+
+        <div class="modal-actions">
+          <button id="modal-delete" type="button" class="btn-danger hidden">Excluir</button>
+          <div class="modal-actions-right">
+            <button id="modal-cancel" type="button" class="btn-ghost">Cancelar</button>
+            <button id="modal-save" type="submit" class="btn-solid">Salvar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/agenda.js?v=0.11.0"></script>
+  <script src="/app.js?v=0.11.0"></script>
 </body>
 </html>

@@ -1,7 +1,15 @@
-const CACHE_NAME = 'ata-pwa-v0.7.0';
+const CACHE_NAME = 'ata-pwa-v0.11.0';
 // Mantenha o ?v= igual ao do index.html (Cloudflare guarda .js/.css por URL)
-const ASSET_VERSION = '0.7.0';
-const SHELL_ASSETS = ['/', '/index.html', `/styles.css?v=${ASSET_VERSION}`, `/app.js?v=${ASSET_VERSION}`, '/manifest.webmanifest', '/icon.svg'];
+const ASSET_VERSION = '0.11.0';
+const SHELL_ASSETS = [
+  '/',
+  '/index.html',
+  `/styles.css?v=${ASSET_VERSION}`,
+  `/agenda.js?v=${ASSET_VERSION}`,
+  `/app.js?v=${ASSET_VERSION}`,
+  '/manifest.webmanifest',
+  '/icon.svg',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -31,6 +39,8 @@ self.addEventListener('fetch', (event) => {
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return res;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request).then((cached) => (
+        cached || (event.request.mode === 'navigate' ? caches.match('/index.html') : undefined)
+      )))
   );
 });

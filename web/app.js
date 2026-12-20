@@ -4,6 +4,26 @@
   const HISTORY_KEY = 'ata_chat_history_v1';
   const CONTEXT_KEY = 'ata_chat_context_v1';
   const MAX_HISTORY_ITEMS = 8;
+  const ROUTE_TO_TAB = {
+    '/home': 'chat',
+    '/tasks': 'tarefas',
+    '/calendar': 'calendario',
+  };
+  const TAB_TO_ROUTE = {
+    chat: '/home',
+    tarefas: '/tasks',
+    calendario: '/calendar',
+  };
+  const TAB_TITLES = {
+    chat: 'ATA — Chat',
+    tarefas: 'ATA — Tarefas Diárias',
+    calendario: 'ATA — Calendário',
+  };
+
+  function tabFromPath(pathname) {
+    const clean = String(pathname || '/').replace(/\/+$/, '').toLowerCase() || '/';
+    return ROUTE_TO_TAB[clean] || 'chat';
+  }
 
   const loginView = document.getElementById('login-view');
   const chatView = document.getElementById('chat-view');
@@ -26,6 +46,10 @@
   const sendBtn = document.getElementById('send-btn');
   const micBtn = document.getElementById('mic-btn');
 
+  const panelTarefas = document.getElementById('panel-tarefas');
+  const panelCalendario = document.getElementById('panel-calendario');
+  const navTabs = Array.from(document.querySelectorAll('.nav-tab[data-tab]'));
+
   const recordingBar = document.getElementById('recording-bar');
   const composerBar = document.getElementById('composer-bar');
   const recTimer = document.getElementById('rec-timer');
@@ -36,7 +60,8 @@
   const requiredEls = {
     loginView, chatView, loginForm, loginUser, loginPass, loginBtn, loginError,
     statusOrb, userBadge, ttsToggle, stopVoiceBtn, clearBtn, logoutBtn,
-    messagesEl, chatInput, sendBtn, micBtn, recordingBar, composerBar, recTimer, recCancel, recSend,
+    messagesEl, panelTarefas, panelCalendario,
+    chatInput, sendBtn, micBtn, recordingBar, composerBar, recTimer, recCancel, recSend,
   };
   const missingEls = Object.keys(requiredEls).filter((k) => !requiredEls[k]);
   if (missingEls.length) {
@@ -52,6 +77,7 @@
   let prefs = loadPrefs();
   let chatHistory = loadHistory();
   let chatContext = loadContext();
+  let activeTab = 'chat';
   let busy = false;
   let currentAudio = null;
   let currentAudioUrl = null;
@@ -397,6 +423,11 @@
       if (prefs.autoTts && data.audio_resposta_base64) {
         speakText(data.audio_resposta_base64, data.audio_resposta_mime, respostaBody.speakBtn);
       }
+
+      // Se o chat alterou tarefas/calendário, força recarga nas abas visuais
+      if (window.AtaAgenda && (data.dominio === 'tarefas' || data.dominio === 'multiplo')) {
+        window.AtaAgenda.invalidate();
+      }
     } catch (err) {
       thinkingBody.parentElement.remove();
       appendMessage({
@@ -435,6 +466,7 @@
       loginPass.value = '';
       saveSession({ token: data.token, usuario: data.usuario });
       syncUiState();
+      if (window.AtaAgenda) window.AtaAgenda.onTabActivated(activeTab);
     } catch (_) {
       loginError.textContent = 'Não foi possível conectar ao gateway do ATA.';
       loginError.classList.remove('hidden');
@@ -451,6 +483,8 @@
 
   logoutBtn.addEventListener('click', () => {
     clearConversationUiAndMemory();
+    if (window.AtaAgenda) window.AtaAgenda.reset();
+    setActiveTab('chat', { historyMode: 'replace' });
     saveSession(null);
     syncUiState();
   });
@@ -585,6 +619,56 @@
     if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
   });
 
+  function setActiveTab(tab, { historyMode = 'push' } = {}) {
+    const resolvedTab = TAB_TO_ROUTE[tab] ? tab : 'chat';
+    activeTab = resolvedTab;
+    navTabs.forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === resolvedTab));
+    const isChat = resolvedTab === 'chat';
+    messagesEl.classList.toggle('hidden', !isChat);
+    panelTarefas.classList.toggle('hidden', resolvedTab !== 'tarefas');
+    panelCalendario.classList.toggle('hidden', resolvedTab !== 'calendario');
+    clearBtn.classList.toggle('hidden', !isChat);
+
+    if (!isChat) {
+      composerBar.classList.add('hidden');
+      recordingBar.classList.add('hidden');
+    } else {
+      const recording = Boolean(mediaRecorder && mediaRecorder.state === 'recording');
+      composerBar.classList.toggle('hidden', recording);
+      recordingBar.classList.toggle('hidden', !recording);
+    }
+
+    const targetPath = TAB_TO_ROUTE[resolvedTab] || '/home';
+    if (historyMode !== 'none' && window.history && window.location.pathname !== targetPath) {
+      if (historyMode === 'replace') window.history.replaceState({ tab: resolvedTab }, '', targetPath);
+      else window.history.pushState({ tab: resolvedTab }, '', targetPath);
+    }
+    document.title = TAB_TITLES[resolvedTab] || 'ATA — Assistente Autônomo';
+
+    if (session && window.AtaAgenda) window.AtaAgenda.onTabActivated(resolvedTab);
+  }
+
+  navTabs.forEach((btn) => {
+    btn.addEventListener('click', () => setActiveTab(btn.dataset.tab, { historyMode: 'push' }));
+  });
+
+  window.addEventListener('popstate', () => {
+    setActiveTab(tabFromPath(window.location.pathname), { historyMode: 'none' });
+  });
+
+  if (window.AtaAgenda) {
+    window.AtaAgenda.init({
+      getSession: () => session,
+      onUnauthorized: () => {
+        if (window.AtaAgenda) window.AtaAgenda.reset();
+        saveSession(null);
+        syncUiState();
+        loginError.textContent = 'Sua sessão expirou. Entre novamente.';
+        loginError.classList.remove('hidden');
+      },
+    });
+  }
+
   // Restaurar mensagens da aba atual caso existam no sessionStorage
   if (session && chatHistory.length > 0) {
     for (const item of chatHistory) {
@@ -593,5 +677,6 @@
     }
   }
 
+  setActiveTab(tabFromPath(window.location.pathname), { historyMode: 'replace' });
   syncUiState();
 })();
