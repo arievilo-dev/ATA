@@ -1,8 +1,8 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.12.1-blue)
+![Versão](https://img.shields.io/badge/versão-0.13.1-blue)
 
-> **Versão atual:** `0.12.1` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.13.1` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
@@ -78,6 +78,7 @@ docker exec n8n n8n import:workflow --input=/workflows/ata-ler-obsidian.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-auth.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-pessoas.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-tarefas.json
+docker exec n8n n8n import:workflow --input=/workflows/ata-briefing.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-assistente.json
 ```
 Depois, abra cada workflow em `http://IP_LOCAL:5678` e clique em **Publish**.
@@ -85,7 +86,8 @@ Depois, abra cada workflow em `http://IP_LOCAL:5678` e clique em **Publish**.
 | Fluxo | Endpoint | Função |
 | :--- | :--- | :--- |
 | `ATA - Autenticacao Web` | `POST /webhook/ata/auth/login` | Valida `usuarios-ata.json` e emite token assinado (30 dias) para o PWA. |
-| `ATA - Assistente Unificado (Web e Voz)` | `POST /webhook/ata/assistente` | **Orquestrador main:** valida token, transcreve áudio, divide o pedido em até 5 ações, executa cada uma no motor certo (Tarefas/Pessoas/Obsidian/Conversa), sintetiza uma resposta única, gera TTS opcional e grava histórico. |
+| `ATA - Assistente Unificado (Web e Voz)` | `POST /webhook/ata/assistente` | **Orquestrador main:** valida token, transcreve áudio, divide o pedido em até 5 ações, executa cada uma no motor certo (Tarefas/Pessoas/Briefing/Obsidian/Conversa), sintetiza uma resposta única, gera TTS opcional e grava histórico. |
+| `ATA - Briefing Diario (Obsidian + Clima)` | `POST /webhook/ata/briefing` | Gera briefing diário dinâmico (manhã, tarde e noite) com clima local via Open-Meteo, Pontos do Dia, rotina pendente, eventos de hoje/amanhã, pendências críticas e aniversariantes, salvando em `ATA/Briefings/AAAA-MM-DD.md`. |
 | `ATA - Tarefas e Calendario (Obsidian)` | `POST /webhook/ata/tarefas` | API autenticada (`/api/tarefas`) e motor interno de CRUD para `ATA/Tarefas/rotina.md` (rotina semanal + pendências STAND-BY + reset manual) e `ATA/Tarefas/calendario.md` (eventos datados), com prioridades, status e Pontos do Dia. |
 | `ATA - Memoria de Pessoas (Obsidian)` | `POST /webhook/ata/pessoas` | Cria, atualiza (com vínculo bidirecional `[[...]]`) e consulta pessoas em `ATA/Pessoas/*.md`. |
 | `ATA - Ler nota do Obsidian` | `POST /webhook/ata` | Busca no vault sem exigir o nome exato: resumo do `Historico/` por período (`data_inicio`/`data_fim`), nota por nome aproximado (`nota`) ou as 3 notas mais relevantes por assunto (`termos`), e responde com Gemini. |
@@ -121,6 +123,8 @@ Documentação complementar:
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.13.1`** | Correção de bugs na edição de eventos/tarefas/pessoas via chat: mapeamento completo de verbos de alteração (`mudar`, `remarcar`, `mover`, `adiar` etc.), desambiguação estrita entre Calendário, Rotina e Pendências em `buscarItem`, validação de datas/horários sem *no-op* silencioso, trava de veracidade na síntese e eliminação de *race condition* de recarga (`invalidate`) no PWA. |
+| **`0.13.0`** | **Briefing Diário dinâmico** estilo Jarvis (`ata-briefing.json`) adaptado para **Manhã**, **Tarde** e **Noite**, com saudação incluindo localização e clima local multi-cidade via Open-Meteo (**Nova Friburgo** e **Saquarema**), salvamento automático em `ATA/Briefings/AAAA-MM-DD.md` e botão rápido **Briefing** no topo do PWA. |
 | **`0.12.1`** | Quadro **Kanban** interativo com arrastar e soltar (*drag-and-drop*) por status na aba **Tarefas Diárias** (`/tasks`), com atualização otimista dos Pontos do Dia, ordenação por prioridade dentro de cada coluna e colunas na ordem **Não feito → Desnecessário → A fazer → Fazendo → +/- → Feito**. |
 | **`0.11.0`** | Rotas SPA dedicadas no PWA (`/home`, `/tasks`, `/calendar`) com preservação de página no `F5` e histórico do navegador; ordenação por prioridade (**Obrigatório → Alta → Baixa**) em Tarefas Diárias; pendências unificadas em `STAND-BY`; calendário mensal em largura total com modal do dia e CSS responsivo para todas as telas; correção dos filtros de Mês e **Pendentes** (`A fazer`) na visão Lista do calendário. |
 | **`0.10.0`** | Substituição completa do Notion pelo Obsidian para rotina e calendário (`ATA/Tarefas/rotina.md` e `calendario.md`), nova API CRUD autenticada (`/api/tarefas`), novas abas **Tarefas Diárias** (com Pontos do Dia, prioridades, status, pendências STAND-BY e botão manual **Tudo p/ A fazer**) e **Calendário** (grade mensal + visão lista) no PWA, além de integração total por linguagem natural no chat e remoção da integração e logo do Notion. |
