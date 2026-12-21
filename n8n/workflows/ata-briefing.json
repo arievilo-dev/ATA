@@ -1,0 +1,421 @@
+{
+  "id": "ataBriefingDiario01",
+  "name": "ATA - Briefing Diario (Obsidian + Clima)",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ata/briefing",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "brf-webhook-0001",
+      "name": "Webhook",
+      "webhookId": "ata-briefing-webhook-01"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/obsidian/ATA/preferencias.md",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "id": "brf-ler-prefs-0002",
+      "name": "Ler preferencias",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "id": "brf-ext-prefs-0003",
+      "name": "Extrair preferencias",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/obsidian/ATA/Tarefas/rotina.md",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "id": "brf-ler-rotina-0004",
+      "name": "Ler rotina",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "id": "brf-ext-rotina-0005",
+      "name": "Extrair rotina",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/obsidian/ATA/Tarefas/calendario.md",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "brf-ler-cal-0006",
+      "name": "Ler calendario",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "brf-ext-cal-0007",
+      "name": "Extrair calendario",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== Preparar consulta de clima (Open-Meteo, gratuito e sem API key) =====\nconst prefsRaw = String($('Extrair preferencias').first()?.json?.data || '');\nconst webhookBody = $('Webhook').first()?.json?.body || $('Webhook').first()?.json || {};\n\nfunction norm(s) {\n  return String(s || '')\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .toLowerCase()\n    .trim();\n}\n\n// Mapa de coordenadas rápidas (evita latência extra de geocoding)\nconst COORDS_CONHECIDAS = {\n  'nova friburgo': { nome: 'Nova Friburgo, RJ', lat: -22.2819, lon: -42.5311 },\n  'saquarema': { nome: 'Saquarema, RJ', lat: -22.9200, lon: -42.5103 },\n  'rio de janeiro': { nome: 'Rio de Janeiro, RJ', lat: -22.9068, lon: -43.1729 },\n  'sao paulo': { nome: 'São Paulo, SP', lat: -23.5505, lon: -46.6333 },\n  'niteroi': { nome: 'Niterói, RJ', lat: -22.8832, lon: -43.1036 },\n  'petropolis': { nome: 'Petrópolis, RJ', lat: -22.5050, lon: -43.1786 },\n  'teresopolis': { nome: 'Teresópolis, RJ', lat: -22.4123, lon: -42.9656 },\n  'cabo frio': { nome: 'Cabo Frio, RJ', lat: -22.8894, lon: -42.0286 },\n  'araruama': { nome: 'Araruama, RJ', lat: -22.8732, lon: -42.3428 },\n  'marica': { nome: 'Maricá, RJ', lat: -22.9194, lon: -42.8186 },\n  'buzios': { nome: 'Búzios, RJ', lat: -22.7469, lon: -41.8817 },\n  'armacao dos buzios': { nome: 'Búzios, RJ', lat: -22.7469, lon: -41.8817 },\n};\n\n// Extrai nome do usuário e localização de ATA/preferencias.md\nlet nomeUsuario = 'Davidson';\nlet locLinha = '';\nfor (const line of prefsRaw.split(/\\r?\\n/)) {\n  const mNome = line.match(/^\\s*[-*]\\s*(?:Meu nome|Nome)\\s*:\\s*(.+)$/i);\n  if (mNome) nomeUsuario = mNome[1].trim().split(/\\s+/)[0] || nomeUsuario;\n  const mLoc = line.match(/^\\s*[-*]\\s*(?:Localiza[cç][aã]o|Cidades?(?:\\s*\\([^)]*\\))?)\\s*:\\s*(.+)$/i);\n  if (mLoc) locLinha = mLoc[1].trim();\n}\n\nconst fonteCidades = String(webhookBody.cidade || locLinha || $env.ATA_CIDADE || 'Nova Friburgo, RJ; Saquarema, RJ').trim();\nconst partes = fonteCidades\n  .split(/\\s*[;|]\\s*|\\s+\\be\\b\\s+/i)\n  .map(s => s.trim())\n  .filter(Boolean);\n\nconst cidades = [];\nconst vistas = new Set();\nfor (const raw of partes) {\n  const base = norm(raw.split(',')[0]);\n  const hit = COORDS_CONHECIDAS[base];\n  if (hit && !vistas.has(base)) {\n    vistas.add(base);\n    cidades.push({ nome: raw.includes(',') ? raw : hit.nome, lat: hit.lat, lon: hit.lon });\n  }\n}\n\n// Fallback para variáveis explícitas ATA_LAT/ATA_LON ou padrão Nova Friburgo + Saquarema\nif (!cidades.length) {\n  const envLat = Number($env.ATA_LAT);\n  const envLon = Number($env.ATA_LON);\n  if (!Number.isNaN(envLat) && !Number.isNaN(envLon) && $env.ATA_LAT && $env.ATA_LON) {\n    cidades.push({ nome: fonteCidades || 'Local', lat: envLat, lon: envLon });\n  } else {\n    cidades.push(COORDS_CONHECIDAS['nova friburgo'], COORDS_CONHECIDAS['saquarema']);\n  }\n}\n\nconst lats = cidades.map(c => c.lat).join(',');\nconst lons = cidades.map(c => c.lon).join(',');\nconst urlClima = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo&forecast_days=1`;\n\nreturn [{\n  json: {\n    nome_usuario: nomeUsuario,\n    cidades,\n    url_clima: urlClima,\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ],
+      "id": "brf-prep-clima-0008",
+      "name": "Preparar consulta clima"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url_clima }}",
+        "options": {
+          "timeout": 5000,
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "clima_raw"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        0
+      ],
+      "id": "brf-http-clima-0009",
+      "name": "Consultar clima Open-Meteo",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/obsidian/ATA/Pessoas/*.md",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1980,
+        0
+      ],
+      "id": "brf-ler-pessoas-0010",
+      "name": "Ler pessoas",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        0
+      ],
+      "id": "brf-ext-pessoas-0011",
+      "name": "Extrair pessoas",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// ===== Montar Briefing Diário Dinâmico (Manhã / Tarde / Noite) =====\nconst webhookBody = $('Webhook').first()?.json?.body || $('Webhook').first()?.json || {};\nconst climaPrep = $('Preparar consulta clima').first()?.json || {};\nconst climaResp = $('Consultar clima Open-Meteo').first()?.json || {};\nconst rotinaText = String($('Extrair rotina').first()?.json?.data || '');\nconst calendarioText = String($('Extrair calendario').first()?.json?.data || '');\nconst pessoasItems = $input.all();\n\nconst agoraSp = $now.setZone('America/Sao_Paulo');\nconst dataHoje = agoraSp.toFormat('yyyy-MM-dd');\nconst dataAmanha = agoraSp.plus({ days: 1 }).toFormat('yyyy-MM-dd');\nconst horaAgora = agoraSp.toFormat('HH:mm');\nconst horaNum = agoraSp.hour;\nconst DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];\nconst diaHoje = DIAS_SEMANA[agoraSp.weekday % 7];\nconst diaAmanha = DIAS_SEMANA[agoraSp.plus({ days: 1 }).weekday % 7];\n\nfunction norm(s) {\n  return String(s || '')\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '')\n    .toLowerCase()\n    .trim();\n}\n\nfunction formatDateBr(iso) {\n  if (!iso || !/^\\d{4}-\\d{2}-\\d{2}$/.test(iso)) return iso || '';\n  const [y, m, d] = iso.split('-');\n  return `${d}/${m}/${y}`;\n}\n\n// Período: respeita pedido explícito (\"Bom dia\" -> manha) ou usa hora atual\nconst periodoReq = norm(webhookBody.periodo || '');\nlet periodo = '';\nif (['manha', 'tarde', 'noite'].includes(periodoReq)) {\n  periodo = periodoReq;\n} else if (horaNum >= 5 && horaNum < 12) {\n  periodo = 'manha';\n} else if (horaNum >= 12 && horaNum < 18) {\n  periodo = 'tarde';\n} else {\n  periodo = 'noite';\n}\n\nconst SAUDACAO_MAP = { manha: 'Bom dia', tarde: 'Boa tarde', noite: 'Boa noite' };\nconst LABEL_PERIODO = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };\nconst nomeUsuario = climaPrep.nome_usuario || 'Davidson';\nconst saudacaoBase = `${SAUDACAO_MAP[periodo]}, ${nomeUsuario}`;\n\n// ===== 1. Clima (Open-Meteo WMO -> Português) =====\nfunction descricaoWmo(code) {\n  const c = Number(code);\n  if (c === 0) return 'céu limpo';\n  if (c === 1) return 'predominantemente limpo';\n  if (c === 2) return 'parcialmente nublado';\n  if (c === 3) return 'nublado';\n  if (c === 45 || c === 48) return 'com névoa';\n  if ([51, 53, 55, 56, 57].includes(c)) return 'garoa';\n  if ([61, 63, 65, 66, 67].includes(c)) return c >= 65 ? 'chuva forte' : (c >= 63 ? 'chuva moderada' : 'chuva leve');\n  if ([80, 81, 82].includes(c)) return c === 82 ? 'pancadas fortes de chuva' : 'pancadas de chuva';\n  if ([95, 96, 99].includes(c)) return 'tempestade com trovoadas';\n  return 'tempo estável';\n}\n\nconst cidadesConfig = Array.isArray(climaPrep.cidades) ? climaPrep.cidades : [];\nconst climaLista = [];\ntry {\n  const raw = climaResp.clima_raw ?? climaResp.data ?? climaResp;\n  const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;\n  const arr = Array.isArray(parsed) ? parsed : (parsed && parsed.current ? [parsed] : []);\n  arr.forEach((entry, idx) => {\n    if (!entry || !entry.current) return;\n    const cidadeInfo = cidadesConfig[idx] || { nome: `Local ${idx + 1}` };\n    const temp = Math.round(Number(entry.current.temperature_2m));\n    const sensacao = entry.current.apparent_temperature !== undefined ? Math.round(Number(entry.current.apparent_temperature)) : temp;\n    const minC = entry.daily?.temperature_2m_min?.[0] !== undefined ? Math.round(Number(entry.daily.temperature_2m_min[0])) : null;\n    const maxC = entry.daily?.temperature_2m_max?.[0] !== undefined ? Math.round(Number(entry.daily.temperature_2m_max[0])) : null;\n    const chuvaPct = entry.daily?.precipitation_probability_max?.[0] !== undefined ? Math.round(Number(entry.daily.precipitation_probability_max[0])) : null;\n    climaLista.push({\n      cidade: cidadeInfo.nome,\n      temperatura_c: temp,\n      sensacao_c: sensacao,\n      minima_c: minC,\n      maxima_c: maxC,\n      chance_chuva_pct: chuvaPct,\n      condicao: descricaoWmo(entry.current.weather_code),\n    });\n  });\n} catch (e) {\n  // Se clima falhar, segue o briefing normalmente sem quebrar\n}\n\n// ===== 2. Parser de tabelas Markdown (rotina.md e calendario.md) =====\nconst PESO_PRIO = { 'Obrigatório': 3, 'Obrigatória': 3, 'Alta': 2, 'Baixa': 1 };\nconst FATOR_ST = { 'Feito': 1, '+/-': 0.5 };\n\nfunction limparCelula(s) {\n  return String(s ?? '').replace(/\\r?\\n/g, ' ').replace(/\\s+/g, ' ').trim();\n}\n\nfunction splitMdRow(line) {\n  let s = String(line || '').trim();\n  if (!s.startsWith('|')) return null;\n  s = s.slice(1);\n  if (s.endsWith('|') && !s.endsWith('\\\\|')) s = s.slice(0, -1);\n  const cells = [];\n  let cur = '';\n  for (let i = 0; i < s.length; i++) {\n    if (s[i] === '\\\\' && i + 1 < s.length && s[i + 1] === '|') {\n      cur += '|';\n      i++;\n    } else if (s[i] === '|') {\n      cells.push(cur.trim());\n      cur = '';\n    } else {\n      cur += s[i];\n    }\n  }\n  cells.push(cur.trim());\n  return cells;\n}\n\nfunction isSeparatorRow(cells) {\n  return Array.isArray(cells) && cells.length > 0 && cells.every(c => /^:?-{2,}:?$/.test(c.trim()));\n}\n\nfunction normalizarDias(input) {\n  const arr = String(input || '').split(/[,;/]+|\\be\\b/i).map(x => x.trim()).filter(Boolean);\n  const out = [];\n  const add = (d) => { if (d && !out.includes(d)) out.push(d); };\n  for (const raw of arr) {\n    const n = norm(raw);\n    if (!n) continue;\n    if (n.includes('todos os dias') || n.includes('todo dia') || n.includes('diari')) { DIAS_SEMANA.forEach(add); continue; }\n    if (n.includes('dias uteis') || n.includes('segunda a sexta')) { ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'].forEach(add); continue; }\n    if (n.startsWith('dom')) add('Domingo');\n    else if (n.startsWith('seg')) add('Segunda');\n    else if (n.startsWith('ter')) add('Terça');\n    else if (n.startsWith('qua')) add('Quarta');\n    else if (n.startsWith('qui')) add('Quinta');\n    else if (n.startsWith('sex')) add('Sexta');\n    else if (n.startsWith('sab')) add('Sábado');\n  }\n  return out;\n}\n\nfunction normalizarPrioridade(v) {\n  const n = norm(v);\n  if (n.includes('obrig')) return 'Obrigatório';\n  if (n.includes('alt') || n.includes('urgent')) return 'Alta';\n  return 'Baixa';\n}\n\nfunction ordenarPorPrioridade(lista) {\n  return lista.slice().sort((a, b) => {\n    const diff = (PESO_PRIO[b.prioridade] || 1) - (PESO_PRIO[a.prioridade] || 1);\n    if (diff !== 0) return diff;\n    const ha = a.hora || '99:99', hb = b.hora || '99:99';\n    if (ha !== hb) return ha.localeCompare(hb);\n    return norm(a.titulo).localeCompare(norm(b.titulo));\n  });\n}\n\n// Parse rotina.md\nconst rotina = [];\nconst pendencias = [];\n{\n  let sec = '';\n  let passouCab = false;\n  for (const line of rotinaText.split(/\\r?\\n/)) {\n    if (/^##\\s+Rotina/i.test(line)) { sec = 'rotina'; passouCab = false; continue; }\n    if (/^##\\s+Pend[eê]ncias/i.test(line)) { sec = 'pendencia'; passouCab = false; continue; }\n    if (/^##\\s+/.test(line)) { sec = ''; passouCab = false; continue; }\n    if (!sec || !line.trim().startsWith('|')) continue;\n    const cells = splitMdRow(line);\n    if (!cells || cells.length < 4) continue;\n    if (isSeparatorRow(cells)) { passouCab = true; continue; }\n    if (!passouCab && norm(cells[0]) === 'id') continue;\n    if (sec === 'rotina') {\n      const titulo = limparCelula(cells[1]);\n      if (!titulo) continue;\n      rotina.push({\n        id: limparCelula(cells[0]),\n        titulo,\n        dias_semana: normalizarDias(cells[2]),\n        hora: limparCelula(cells[3]),\n        prioridade: normalizarPrioridade(cells[4]),\n        status: limparCelula(cells[5]) || 'A fazer',\n        observacao: limparCelula(cells[7] || ''),\n      });\n    } else if (sec === 'pendencia') {\n      const titulo = limparCelula(cells[1]);\n      if (!titulo) continue;\n      pendencias.push({\n        id: limparCelula(cells[0]),\n        titulo,\n        secao: 'STAND-BY',\n        prioridade: normalizarPrioridade(cells[3]),\n        status: limparCelula(cells[4]) || 'A fazer',\n        observacao: limparCelula(cells[6] || ''),\n      });\n    }\n  }\n}\n\n// Parse calendario.md\nconst eventos = [];\n{\n  let sec = '';\n  let passouCab = false;\n  for (const line of calendarioText.split(/\\r?\\n/)) {\n    if (/^##\\s+Eventos/i.test(line)) { sec = 'evento'; passouCab = false; continue; }\n    if (/^##\\s+/.test(line)) { sec = ''; passouCab = false; continue; }\n    if (!sec || !line.trim().startsWith('|')) continue;\n    const cells = splitMdRow(line);\n    if (!cells || cells.length < 5) continue;\n    if (isSeparatorRow(cells)) { passouCab = true; continue; }\n    if (!passouCab && norm(cells[0]) === 'id') continue;\n    const titulo = limparCelula(cells[1]);\n    const data = limparCelula(cells[2]);\n    if (!titulo || !/^\\d{4}-\\d{2}-\\d{2}$/.test(data)) continue;\n    eventos.push({\n      id: limparCelula(cells[0]),\n      titulo,\n      data,\n      hora: limparCelula(cells[3]),\n      prioridade: normalizarPrioridade(cells[4]),\n      status: limparCelula(cells[5]) || 'A fazer',\n      categoria: limparCelula(cells[6] || ''),\n      observacao: limparCelula(cells[7] || ''),\n    });\n  }\n}\n\n// ===== 3. Aniversários em ATA/Pessoas/*.md (hoje + próximos 3 dias) =====\nconst aniversariantes = [];\nconst datasAlvoAniv = [];\nfor (let d = 0; d <= 3; d++) {\n  const dt = agoraSp.plus({ days: d });\n  datasAlvoAniv.push({ mmdd: dt.toFormat('MM-dd'), em_dias: d, data_br: dt.toFormat('dd/MM') });\n}\n\nfor (const item of pessoasItems) {\n  const txt = String(item?.json?.data || '');\n  if (!txt || !txt.startsWith('---')) continue;\n  const fmMatch = txt.match(/^---\\r?\\n([\\s\\S]*?)\\r?\\n---/);\n  if (!fmMatch) continue;\n  const fm = fmMatch[1];\n  const mTipo = fm.match(/^tipo:\\s*[\"']?([^\"'\\r\\n]+)[\"']?/m);\n  if (!mTipo || norm(mTipo[1]) !== 'pessoa') continue;\n  const mNome = fm.match(/^nome:\\s*[\"']?([^\"'\\r\\n]+)[\"']?/m);\n  const mRel = fm.match(/^relacao:\\s*[\"']?([^\"'\\r\\n]*)[\"']?/m);\n  const mAniv = fm.match(/^aniversario:\\s*[\"']?([^\"'\\r\\n]*)[\"']?/m);\n  const anivRaw = (mAniv?.[1] || '').trim();\n  if (!mNome || !anivRaw) continue;\n\n  let mmdd = '';\n  const mIso = anivRaw.match(/(?:\\d{4}-)?(\\d{2})-(\\d{2})/);\n  const mBr = anivRaw.match(/^(\\d{1,2})\\/(\\d{1,2})(?:\\/\\d{2,4})?$/);\n  if (mIso) mmdd = `${mIso[1]}-${mIso[2]}`;\n  else if (mBr) mmdd = `${mBr[2].padStart(2, '0')}-${mBr[1].padStart(2, '0')}`;\n  if (!mmdd) continue;\n\n  const alvo = datasAlvoAniv.find(x => x.mmdd === mmdd);\n  if (alvo) {\n    aniversariantes.push({\n      nome: mNome[1].trim(),\n      relacao: (mRel?.[1] || '').trim(),\n      data: alvo.data_br,\n      em_dias: alvo.em_dias,\n    });\n  }\n}\naniversariantes.sort((a, b) => a.em_dias - b.em_dias);\n\n// ===== 4. Consolidação dinâmica do dia =====\nconst rotinaHoje = ordenarPorPrioridade(rotina.filter(r => r.dias_semana.includes(diaHoje)));\nlet ptsObtidos = 0;\nlet ptsPossiveis = 0;\nlet qtdFeitas = 0;\nfor (const r of rotinaHoje) {\n  const peso = PESO_PRIO[r.prioridade] || 1;\n  if (r.status !== 'Desnecessário') ptsPossiveis += peso;\n  ptsObtidos += peso * (FATOR_ST[r.status] || 0);\n  if (r.status === 'Feito') qtdFeitas++;\n}\nconst pctDia = ptsPossiveis > 0 ? Math.round((ptsObtidos / ptsPossiveis) * 100) : 0;\n\nconst rotinaPendentes = rotinaHoje.filter(r => ['A fazer', 'Fazendo', '+/-'].includes(r.status));\nconst rotinaConcluidas = rotinaHoje.filter(r => r.status === 'Feito');\nconst rotinaNaoFeitas = rotinaHoje.filter(r => r.status === 'Não feito');\n\nconst eventosHoje = eventos\n  .filter(e => e.data === dataHoje)\n  .sort((a, b) => (a.hora || '99:99').localeCompare(b.hora || '99:99'));\nconst eventosHojePendentes = eventosHoje\n  .filter(e => !['Feito', 'Desnecessário'].includes(e.status))\n  .map(e => ({ ...e, ja_passou_horario: Boolean(e.hora && e.hora < horaAgora) }));\nconst eventosAmanha = eventos\n  .filter(e => e.data === dataAmanha && !['Feito', 'Desnecessário'].includes(e.status))\n  .sort((a, b) => (a.hora || '99:99').localeCompare(b.hora || '99:99'));\n\nconst pendenciasCriticas = ordenarPorPrioridade(\n  pendencias.filter(p => !['Feito', 'Desnecessário'].includes(p.status) && ['Obrigatório', 'Alta'].includes(p.prioridade))\n);\n\nconst ORIENTACOES = {\n  manha: 'Período da MANHÃ: faça a saudação inicial com localização e clima de Nova Friburgo e Saquarema (temperatura atual, condição, máxima/mínima e chuva se relevante). Em seguida, dê uma visão geral objetiva do dia: destaque as tarefas Obrigatórias e Altas da rotina de hoje, os eventos agendados hoje, pendências críticas em STAND-BY e aniversariantes (se houver).',\n  tarde: 'Período da TARDE: faça a saudação com localização e clima atual das cidades. Informe rapidamente o progresso atual (Pontos do Dia e quantas tarefas já foram concluídas) e foque APENAS no que ainda resta fazer hoje (tarefas pendentes da rotina por prioridade e eventos restantes da tarde/noite), além de pendências críticas em STAND-BY se relevante. Não liste itens já concluídos um por um.',\n  noite: 'Período da NOITE: faça a saudação com localização e clima atual das cidades. Faça um balanço objetivo de fechamento do dia (Pontos do Dia, concluídas vs pendentes), avise se ainda falta alguma tarefa Obrigatória/Alta ou evento pendente antes de encerrar o dia, e dê uma prévia rápida dos compromissos e aniversários de amanhã (se houver).',\n};\n\n// ===== 5. Formatação Markdown para /obsidian/ATA/Briefings/AAAA-MM-DD.md =====\nconst linhasMd = [];\nlinhasMd.push(`\\n## Briefing da ${LABEL_PERIODO[periodo]} — ${horaAgora} (${diaHoje}, ${formatDateBr(dataHoje)})\\n`);\nif (climaLista.length) {\n  linhasMd.push('### Clima Local');\n  for (const c of climaLista) {\n    const faixa = (c.minima_c !== null && c.maxima_c !== null) ? ` (mín ${c.minima_c}°C / máx ${c.maxima_c}°C)` : '';\n    const chuva = c.chance_chuva_pct !== null ? ` • chuva ${c.chance_chuva_pct}%` : '';\n    linhasMd.push(`- **${c.cidade}:** ${c.temperatura_c}°C, ${c.condicao}${faixa}${chuva}`);\n  }\n  linhasMd.push('');\n}\nlinhasMd.push(`### Pontos do Dia`);\nlinhasMd.push(`- **Progresso:** ${Number(ptsObtidos.toFixed(1))} / ${ptsPossiveis} pts (${pctDia}%) — ${qtdFeitas}/${rotinaHoje.length} concluídas`);\nlinhasMd.push(`- **Restantes na rotina:** ${rotinaPendentes.length}`);\nif (rotinaPendentes.length) {\n  for (const r of rotinaPendentes) {\n    linhasMd.push(`  - [${r.prioridade}] ${r.titulo}${r.hora ? ` (${r.hora})` : ''} — *${r.status}*`);\n  }\n}\nif (eventosHoje.length) {\n  linhasMd.push('\\n### Eventos de Hoje');\n  for (const e of eventosHoje) {\n    linhasMd.push(`- ${e.hora ? `**${e.hora}** — ` : ''}${e.titulo} [${e.prioridade}] — *${e.status}*`);\n  }\n}\nif (pendenciasCriticas.length) {\n  linhasMd.push('\\n### Pendências Prioritárias (STAND-BY)');\n  for (const p of pendenciasCriticas.slice(0, 6)) {\n    linhasMd.push(`- [${p.prioridade}] ${p.titulo} — *${p.status}*`);\n  }\n}\nif (eventosAmanha.length) {\n  linhasMd.push(`\\n### Prévia de Amanhã (${diaAmanha}, ${formatDateBr(dataAmanha)})`);\n  for (const e of eventosAmanha) {\n    linhasMd.push(`- ${e.hora ? `**${e.hora}** — ` : ''}${e.titulo} [${e.prioridade}]`);\n  }\n}\nif (aniversariantes.length) {\n  linhasMd.push('\\n### Aniversariantes');\n  for (const a of aniversariantes) {\n    const quando = a.em_dias === 0 ? 'hoje' : (a.em_dias === 1 ? 'amanhã' : `em ${a.em_dias} dias (${a.data})`);\n    linhasMd.push(`- **${a.nome}**${a.relacao ? ` (${a.relacao})` : ''} — ${quando}`);\n  }\n}\nlinhasMd.push('\\n---\\n');\n\nconst arquivoBriefing = `/obsidian/ATA/Briefings/${dataHoje}.md`;\nconst briefingDados = {\n  saudacao_base: saudacaoBase,\n  periodo,\n  periodo_label: LABEL_PERIODO[periodo],\n  data_hoje: dataHoje,\n  data_hoje_br: formatDateBr(dataHoje),\n  dia_semana: diaHoje,\n  hora_atual: horaAgora,\n  dia_amanha: diaAmanha,\n  data_amanha_br: formatDateBr(dataAmanha),\n  clima: climaLista,\n  pontos_do_dia: {\n    obtidos: Number(ptsObtidos.toFixed(1)),\n    possiveis: ptsPossiveis,\n    percentual: pctDia,\n    concluidas: qtdFeitas,\n    total: rotinaHoje.length,\n    restantes: rotinaPendentes.length,\n    nao_feitas: rotinaNaoFeitas.length,\n  },\n  rotina_pendentes: rotinaPendentes.map(r => ({ titulo: r.titulo, prioridade: r.prioridade, status: r.status, hora: r.hora })),\n  rotina_concluidas_qtd: rotinaConcluidas.length,\n  eventos_hoje_pendentes: eventosHojePendentes.map(e => ({ titulo: e.titulo, hora: e.hora, prioridade: e.prioridade, status: e.status, ja_passou_horario: e.ja_passou_horario })),\n  eventos_hoje_total: eventosHoje.length,\n  eventos_amanha: eventosAmanha.map(e => ({ titulo: e.titulo, hora: e.hora, prioridade: e.prioridade })),\n  pendencias_criticas: pendenciasCriticas.slice(0, 8).map(p => ({ titulo: p.titulo, prioridade: p.prioridade, status: p.status })),\n  aniversariantes,\n  orientacao_periodo: ORIENTACOES[periodo],\n  salvo_em: `ATA/Briefings/${dataHoje}.md`,\n};\n\nreturn [{\n  json: {\n    arquivo_briefing: arquivoBriefing,\n    registro_briefing: linhasMd.join('\\n'),\n    resposta_json: {\n      ok: true,\n      acao: 'briefing',\n      log_resumo: `Briefing da ${LABEL_PERIODO[periodo]} (${climaLista.map(c => `${c.cidade}: ${c.temperatura_c}°C`).join(' | ') || 'sem clima'}) — ${rotinaPendentes.length} restante(s) na rotina, ${eventosHojePendentes.length} evento(s) hoje`,\n      briefing: briefingDados,\n    },\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        0
+      ],
+      "id": "brf-montar-0012",
+      "name": "Montar Briefing Diario"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "registro_briefing",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        0
+      ],
+      "id": "brf-conv-md-0013",
+      "name": "Converter briefing"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Montar Briefing Diario').first().json.arquivo_briefing }}",
+        "dataPropertyName": "data",
+        "options": {
+          "append": true
+        }
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2860,
+        0
+      ],
+      "id": "brf-salvar-md-0014",
+      "name": "Salvar Briefing",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Montar Briefing Diario').first().json.resposta_json) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3080,
+        0
+      ],
+      "id": "brf-resp-0015",
+      "name": "Responder Briefing"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Ler preferencias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler preferencias": {
+      "main": [
+        [
+          {
+            "node": "Extrair preferencias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair preferencias": {
+      "main": [
+        [
+          {
+            "node": "Ler rotina",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler rotina": {
+      "main": [
+        [
+          {
+            "node": "Extrair rotina",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair rotina": {
+      "main": [
+        [
+          {
+            "node": "Ler calendario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler calendario": {
+      "main": [
+        [
+          {
+            "node": "Extrair calendario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair calendario": {
+      "main": [
+        [
+          {
+            "node": "Preparar consulta clima",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar consulta clima": {
+      "main": [
+        [
+          {
+            "node": "Consultar clima Open-Meteo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar clima Open-Meteo": {
+      "main": [
+        [
+          {
+            "node": "Ler pessoas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler pessoas": {
+      "main": [
+        [
+          {
+            "node": "Extrair pessoas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair pessoas": {
+      "main": [
+        [
+          {
+            "node": "Montar Briefing Diario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar Briefing Diario": {
+      "main": [
+        [
+          {
+            "node": "Converter briefing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Converter briefing": {
+      "main": [
+        [
+          {
+            "node": "Salvar Briefing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar Briefing": {
+      "main": [
+        [
+          {
+            "node": "Responder Briefing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
