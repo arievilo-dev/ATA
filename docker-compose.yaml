@@ -57,6 +57,9 @@ services:
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash-lite}
       - GEMINI_TTS_MODEL=${GEMINI_TTS_MODEL:-gemini-3.8-flash-lite-tts}
       - ATA_AUTH_SECRET=${ATA_AUTH_SECRET:-}
+      - ATA_CIDADE=${ATA_CIDADE:-Nova Friburgo, RJ; Saquarema, RJ}
+      - ATA_LAT=${ATA_LAT:-}
+      - ATA_LON=${ATA_LON:-}
     volumes:
       - n8n_data:/home/node/.n8n
       - ata_vault:/obsidian/ATA # n8n acessa apenas as notas do vault
