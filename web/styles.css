@@ -227,6 +227,23 @@ html, body {
   background: #4a3030;
 }
 
+.briefing-btn {
+  color: var(--text);
+  border-color: rgba(228, 228, 231, 0.28);
+  background: #27272e;
+  font-weight: 500;
+}
+
+.briefing-btn:hover {
+  background: #32323b;
+  border-color: rgba(228, 228, 231, 0.48);
+}
+
+.briefing-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
 /* MESSAGES */
 .messages {
   flex: 1;

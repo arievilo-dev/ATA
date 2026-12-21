@@ -37,6 +37,7 @@
   const userBadge = document.getElementById('user-badge');
   const ttsToggle = document.getElementById('tts-toggle');
   const stopVoiceBtn = document.getElementById('stop-voice-btn');
+  const briefingBtn = document.getElementById('briefing-btn');
   const clearBtn = document.getElementById('clear-btn');
   const logoutBtn = document.getElementById('logout-btn');
 
@@ -59,7 +60,7 @@
   // Se o HTML e o JS estiverem em versões diferentes (cache), avisa em vez de deixar a tela vazia
   const requiredEls = {
     loginView, chatView, loginForm, loginUser, loginPass, loginBtn, loginError,
-    statusOrb, userBadge, ttsToggle, stopVoiceBtn, clearBtn, logoutBtn,
+    statusOrb, userBadge, ttsToggle, stopVoiceBtn, briefingBtn, clearBtn, logoutBtn,
     messagesEl, panelTarefas, panelCalendario,
     chatInput, sendBtn, micBtn, recordingBar, composerBar, recTimer, recCancel, recSend,
   };
@@ -197,6 +198,7 @@
     statusOrb.classList.toggle('busy', state);
     sendBtn.disabled = state;
     micBtn.disabled = state;
+    briefingBtn.disabled = state;
   }
 
   // Volta os botões de voz ao estado parado e libera o áudio atual
@@ -425,8 +427,14 @@
       }
 
       // Se o chat alterou tarefas/calendário, força recarga nas abas visuais
-      if (window.AtaAgenda && (data.dominio === 'tarefas' || data.dominio === 'multiplo')) {
-        window.AtaAgenda.invalidate();
+      const tocouTarefas = data.dominio === 'tarefas'
+        || data.dominio === 'multiplo'
+        || (Array.isArray(data.acoes) && data.acoes.some((a) => a && a.dominio === 'tarefas'));
+      if (window.AtaAgenda && tocouTarefas) {
+        const evtData = (data.dados && data.dados.item && data.dados.item.tipo === 'evento' && data.dados.item.data)
+          ? data.dados.item.data
+          : '';
+        window.AtaAgenda.invalidate({ focusDate: evtData });
       }
     } catch (err) {
       thinkingBody.parentElement.remove();
@@ -474,6 +482,14 @@
       loginBtn.disabled = false;
       loginBtn.textContent = 'Entrar';
     }
+  });
+
+  briefingBtn.addEventListener('click', () => {
+    if (busy || !session) return;
+    if (activeTab !== 'chat') setActiveTab('chat', { historyMode: 'push' });
+    const h = new Date().getHours();
+    const saudacao = h >= 5 && h < 12 ? 'Bom dia ATA' : (h >= 12 && h < 18 ? 'Boa tarde ATA' : 'Boa noite ATA');
+    sendToAssistant({ texto: saudacao });
   });
 
   clearBtn.addEventListener('click', () => {

@@ -170,6 +170,7 @@
 
     const resp = await fetch('/api/tarefas', {
       method: 'POST',
+      cache: 'no-store',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${sess.token}`,
@@ -194,13 +195,19 @@
     return data;
   }
 
+  let pendingReload = false;
+
   async function fetchAll(force = false) {
-    if (state.loading) return;
+    if (state.loading) {
+      if (force || state.dirty) pendingReload = true;
+      return;
+    }
     if (!force && state.loaded && !state.dirty) {
       renderCurrent();
       return;
     }
     state.loading = true;
+    pendingReload = false;
     clearFeedback();
     if (!state.loaded && el.tarefasSubtitle) {
       el.tarefasSubtitle.textContent = 'Carregando dados do Obsidian...';
@@ -216,7 +223,7 @@
         state.hojeData = data.hoje.data;
         state.hojeDia = data.hoje.dia_semana || weekdayFromIso(data.hoje.data);
         if (!state.loaded || eraHoje) state.selectedDay = state.hojeDia;
-        if (!state.loaded) {
+        if (!state.loaded && !state.calSelectedDate) {
           state.calSelectedDate = state.hojeData;
           const [y, m] = state.hojeData.split('-').map(Number);
           state.calYear = y;
@@ -227,12 +234,17 @@
       state.pendencias = Array.isArray(data.pendencias) ? data.pendencias : [];
       state.eventos = Array.isArray(data.eventos) ? data.eventos : [];
       state.loaded = true;
-      state.dirty = false;
+      if (!pendingReload) state.dirty = false;
       renderCurrent();
     } catch (_) {
       showFeedback('Falha de conexão ao buscar tarefas e calendário.', true);
     } finally {
       state.loading = false;
+      if (pendingReload) {
+        pendingReload = false;
+        state.dirty = true;
+        fetchAll(true);
+      }
     }
   }
 
@@ -1052,13 +1064,21 @@
         fetchAll(false);
       }
     },
-    invalidate() {
+    invalidate(opts = {}) {
       state.dirty = true;
-      if (state.activeTab === 'tarefas' || state.activeTab === 'calendario') {
+      const focusDate = opts && typeof opts.focusDate === 'string' ? opts.focusDate : '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(focusDate)) {
+        state.calSelectedDate = focusDate;
+        const [y, m] = focusDate.split('-').map(Number);
+        state.calYear = y;
+        state.calMonth = m - 1;
+      }
+      if (state.loaded || state.activeTab === 'tarefas' || state.activeTab === 'calendario') {
         fetchAll(true);
       }
     },
     reset() {
+      pendingReload = false;
       state.loaded = false;
       state.dirty = true;
       state.rotina = [];
