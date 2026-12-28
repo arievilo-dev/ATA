@@ -11,7 +11,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icon.svg" />
-  <link rel="stylesheet" href="/styles.css?v=0.14.2" />
+  <link rel="stylesheet" href="/styles.css?v=0.15.1" />
 </head>
 <body>
   <!-- TELA DE LOGIN -->
@@ -215,20 +215,18 @@
 
         <div id="tarefas-feedback" class="agenda-feedback hidden"></div>
 
-        <!-- RESUMO / PONTOS DO DIA -->
+        <!-- RESUMO / PONTOS DO DIA (COMPACTO ESTILO NOTION) -->
         <div class="score-card">
-          <div class="score-top">
-            <div>
-              <div class="score-label">Pontos do Dia</div>
-              <div id="score-points" class="score-value">0 / 0 pts</div>
-            </div>
-            <div class="score-meta">
-              <span id="score-done">0/0 concluídas</span>
-              <span id="score-pct" class="score-pct">0%</span>
-            </div>
+          <div class="score-inline-left">
+            <span class="score-label">Pontos do Dia</span>
+            <span id="score-points" class="score-value">0 / 0 pts</span>
           </div>
           <div class="score-bar-track">
             <div id="score-bar-fill" class="score-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="score-meta">
+            <span id="score-done">0/0 concluídas</span>
+            <span id="score-pct" class="score-pct">0%</span>
           </div>
         </div>
 
@@ -260,17 +258,17 @@
     <!-- ABA 3: CALENDÁRIO -->
     <section id="panel-calendario" class="agenda-panel hidden" aria-label="Calendário">
       <div class="agenda-container">
-        <div class="agenda-header">
-          <div class="cal-month-nav">
-            <button id="cal-prev" type="button" class="icon-btn" aria-label="Mês anterior">&lsaquo;</button>
-            <h2 id="cal-month-label">—</h2>
-            <button id="cal-next" type="button" class="icon-btn" aria-label="Próximo mês">&rsaquo;</button>
-            <button id="cal-today" type="button" class="chip-btn">Hoje</button>
-          </div>
+        <div class="agenda-header cal-header">
+          <h2 id="cal-month-label" class="cal-title">—</h2>
           <div class="agenda-header-actions">
             <div class="segmented" role="group" aria-label="Modo de visualização">
               <button id="cal-mode-month" type="button" class="seg-btn active">Mês</button>
               <button id="cal-mode-list" type="button" class="seg-btn">Lista</button>
+            </div>
+            <div class="cal-nav-arrows" role="group" aria-label="Navegação de mês">
+              <button id="cal-prev" type="button" class="cal-arrow-btn" aria-label="Mês anterior">&lsaquo;</button>
+              <button id="cal-today" type="button" class="cal-today-btn">Hoje</button>
+              <button id="cal-next" type="button" class="cal-arrow-btn" aria-label="Próximo mês">&rsaquo;</button>
             </div>
             <button id="btn-novo-evento" type="button" class="btn-solid">+ Novo evento</button>
           </div>
@@ -417,8 +415,8 @@
     </div>
   </div>
 
-  <script src="/jarvis-orb.js?v=0.14.2"></script>
-  <script src="/agenda.js?v=0.14.2"></script>
-  <script src="/app.js?v=0.14.2"></script>
+  <script src="/jarvis-orb.js?v=0.15.1"></script>
+  <script src="/agenda.js?v=0.15.1"></script>
+  <script src="/app.js?v=0.15.1"></script>
 </body>
 </html>

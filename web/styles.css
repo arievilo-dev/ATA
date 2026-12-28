@@ -799,29 +799,29 @@ html, body {
   font-weight: 600;
 }
 
-/* PAINÉIS DE TAREFAS DIÁRIAS E CALENDÁRIO */
+/* PAINÉIS DE TAREFAS DIÁRIAS E CALENDÁRIO (ESTILO NOTION) */
 .agenda-panel {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 1.1rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+  padding: 0.9rem 1.35rem calc(1.4rem + env(safe-area-inset-bottom));
 }
 
 .agenda-container {
   width: 100%;
-  max-width: 1080px;
+  max-width: 1180px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 1.05rem;
+  gap: 0.72rem;
 }
 
 #panel-tarefas .agenda-container {
-  max-width: 1520px;
+  max-width: 1580px;
 }
 
 #panel-calendario .agenda-container {
-  max-width: 1200px;
+  max-width: 1360px;
 }
 
 .agenda-header {
@@ -833,20 +833,21 @@ html, body {
 }
 
 .agenda-header h2 {
-  font-size: 1.2rem;
+  font-size: 1.16rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .agenda-subtitle {
-  font-size: 0.82rem;
+  font-size: 0.76rem;
   color: var(--muted);
-  margin-top: 0.15rem;
+  margin-top: 0.1rem;
 }
 
 .agenda-header-actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   flex-wrap: wrap;
 }
 
@@ -854,9 +855,9 @@ html, body {
   background: var(--accent);
   color: var(--accent-text);
   border: none;
-  border-radius: 0.6rem;
-  padding: 0.5rem 0.9rem;
-  font-size: 0.84rem;
+  border-radius: 0.42rem;
+  padding: 0.38rem 0.76rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   transition: opacity 0.15s;
@@ -872,33 +873,35 @@ html, body {
 }
 
 .btn-sm {
-  padding: 0.36rem 0.72rem;
-  font-size: 0.78rem;
+  padding: 0.32rem 0.65rem;
+  font-size: 0.76rem;
 }
 
 .btn-outline {
-  background: var(--surface-2);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 0.6rem;
-  padding: 0.48rem 0.82rem;
-  font-size: 0.82rem;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.42rem;
+  padding: 0.36rem 0.72rem;
+  font-size: 0.79rem;
+  font-weight: 500;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
 
 .btn-outline:hover {
-  border-color: var(--border-strong);
-  background: #2e2e34;
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.075);
 }
 
 .btn-danger {
   background: rgba(239, 68, 68, 0.14);
   color: #fca5a5;
   border: 1px solid rgba(239, 68, 68, 0.35);
-  border-radius: 0.6rem;
-  padding: 0.48rem 0.85rem;
-  font-size: 0.82rem;
+  border-radius: 0.45rem;
+  padding: 0.42rem 0.78rem;
+  font-size: 0.8rem;
   cursor: pointer;
 }
 
@@ -907,10 +910,10 @@ html, body {
 }
 
 .agenda-feedback {
-  padding: 0.65rem 0.9rem;
-  border-radius: 0.65rem;
-  font-size: 0.84rem;
-  border: 1px solid var(--border);
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.5rem;
+  font-size: 0.81rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   background: var(--surface);
   color: var(--text);
 }
@@ -921,44 +924,60 @@ html, body {
   color: #fca5a5;
 }
 
-/* SCORE CARD (PONTOS DO DIA) */
+/* SCORE CARD ENXUTO (BARRA FINA ESTILO NOTION) */
 .score-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0.85rem;
-  padding: 0.9rem 1.05rem;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  border-radius: 0.55rem;
+  padding: 0.48rem 0.8rem;
   display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-}
-
-.score-top {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem;
+  align-items: center;
+  gap: 0.85rem;
   flex-wrap: wrap;
 }
 
+.score-inline-left {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
 .score-label {
-  font-size: 0.74rem;
+  font-size: 0.71rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--muted);
 }
 
 .score-value {
-  font-size: 1.15rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  margin-top: 0.15rem;
+  color: var(--text);
+}
+
+.score-bar-track {
+  flex: 1;
+  min-width: 110px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.score-bar-fill {
+  height: 100%;
+  background: #4ade80;
+  border-radius: 999px;
+  transition: width 0.25s ease;
 }
 
 .score-meta {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  flex-wrap: wrap;
-  font-size: 0.82rem;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  font-size: 0.76rem;
   color: var(--muted);
 }
 
@@ -967,77 +986,69 @@ html, body {
   font-weight: 600;
 }
 
-.score-bar-track {
-  height: 7px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  overflow: hidden;
-}
-
-.score-bar-fill {
-  height: 100%;
-  background: #22c55e;
-  border-radius: 999px;
-  transition: width 0.25s ease;
-}
-
-/* PILLS / FILTROS */
+/* BARRA DE VIEWS / DIAS (ESTILO NOTION VIEW TABS) */
 .pill-row {
   display: flex;
-  gap: 0.4rem;
+  align-items: center;
+  gap: 0.22rem;
   flex-wrap: wrap;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.065);
 }
 
 .pill {
-  background: var(--surface);
+  background: transparent;
   color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.36rem 0.78rem;
-  font-size: 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 0.42rem;
+  padding: 0.28rem 0.62rem;
+  font-size: 0.78rem;
+  font-weight: 500;
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
 }
 
 .pill:hover {
   color: var(--text);
-  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .pill.active {
-  background: var(--accent);
-  color: var(--accent-text);
-  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.08);
   font-weight: 600;
 }
 
 .pill.is-today:not(.active) {
-  border-color: rgba(255, 255, 255, 0.3);
   color: var(--text);
+  background: rgba(255, 255, 255, 0.035);
 }
 
-/* SEÇÕES E CARDS DE TAREFA/EVENTO */
+/* SEÇÕES E LINHAS DE LISTA (STAND-BY E LISTA DO CALENDÁRIO) */
 .agenda-section {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.48rem;
 }
 
 .section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
+  gap: 0.5rem;
   flex-wrap: wrap;
 }
 
 .section-head h3 {
-  font-size: 0.96rem;
+  font-size: 0.86rem;
   font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.01em;
 }
 
 .section-head h4 {
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -1049,11 +1060,11 @@ html, body {
 }
 
 .count-pill {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--muted);
-  font-size: 0.74rem;
-  padding: 0.16rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 0.1rem 0.46rem;
   border-radius: 999px;
 }
 
@@ -1061,46 +1072,48 @@ html, body {
   background: var(--surface-2);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 0.55rem;
-  padding: 0.34rem 0.55rem;
-  font-size: 0.78rem;
+  border-radius: 0.45rem;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.76rem;
   outline: none;
 }
 
 .item-list {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.065);
 }
 
 .empty-list {
-  background: var(--surface);
-  border: 1px dashed var(--border);
-  border-radius: 0.8rem;
-  padding: 1.1rem;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed rgba(255, 255, 255, 0.08);
+  border-radius: 0.55rem;
+  padding: 0.9rem;
+  margin-top: 0.35rem;
   text-align: center;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
 }
 
 .task-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0.8rem;
-  padding: 0.75rem 0.9rem;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+  border-radius: 0;
+  padding: 0.52rem 0.4rem;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  transition: border-color 0.15s;
+  gap: 0.7rem;
+  transition: background 0.12s;
 }
 
 .task-card:hover {
-  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .task-card.is-done {
-  opacity: 0.68;
+  opacity: 0.62;
 }
 
 .task-card.is-done .task-title {
@@ -1113,19 +1126,20 @@ html, body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.22rem;
 }
 
 .task-title-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   flex-wrap: wrap;
 }
 
 .task-title {
-  font-size: 0.94rem;
+  font-size: 0.86rem;
   font-weight: 500;
+  color: var(--text);
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -1133,127 +1147,135 @@ html, body {
 .task-meta {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.38rem;
   flex-wrap: wrap;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   color: var(--muted);
 }
 
 .task-obs {
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   color: var(--muted);
-  line-height: 1.4;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
+/* TAGS PLANAS ESTILO NOTION (SEM BORDA PESADA) */
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.14rem 0.5rem;
-  border-radius: 0.4rem;
-  font-size: 0.72rem;
-  font-weight: 600;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
+  padding: 0.11rem 0.44rem;
+  border-radius: 0.26rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.25;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
   color: var(--muted);
 }
 
 .badge.prio-obrigatorio {
-  background: rgba(239, 68, 68, 0.15);
-  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.18);
   color: #fca5a5;
 }
 
 .badge.prio-alta {
-  background: rgba(245, 158, 11, 0.15);
-  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.18);
   color: #fcd34d;
 }
 
 .badge.prio-baixa {
-  background: rgba(161, 161, 170, 0.12);
-  border-color: rgba(161, 161, 170, 0.25);
-  color: #d4d4d8;
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
 }
 
 .badge.time-badge {
-  color: var(--text);
-  font-weight: 500;
+  background: transparent;
+  color: var(--muted);
+  padding: 0 0.15rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .task-actions {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.3rem;
   flex-shrink: 0;
   flex-wrap: wrap;
   justify-content: flex-end;
 }
 
 .status-select {
-  background: var(--bg);
+  background: rgba(255, 255, 255, 0.045);
   color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  padding: 0.34rem 0.5rem;
-  font-size: 0.78rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.38rem;
+  padding: 0.26rem 0.45rem;
+  font-size: 0.74rem;
   cursor: pointer;
   outline: none;
 }
 
 .status-select.st-feito {
-  border-color: rgba(34, 197, 94, 0.5);
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.28);
   color: #86efac;
 }
 
 .status-select.st-fazendo {
-  border-color: rgba(59, 130, 246, 0.55);
-  color: #93c5fd;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.28);
+  color: #fde68a;
 }
 
 .status-select.st-parcial {
-  border-color: rgba(245, 158, 11, 0.5);
-  color: #fcd34d;
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(59, 130, 246, 0.28);
+  color: #93c5fd;
 }
 
 .status-select.st-nao-feito {
-  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.28);
   color: #fca5a5;
 }
 
 .status-select.st-desnecessario {
-  opacity: 0.65;
+  opacity: 0.68;
 }
 
 .mini-btn {
-  background: var(--surface-2);
+  background: transparent;
   color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 0.48rem;
-  padding: 0.32rem 0.55rem;
-  font-size: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.38rem;
+  padding: 0.24rem 0.48rem;
+  font-size: 0.73rem;
   cursor: pointer;
+  transition: color 0.12s, background 0.12s, border-color 0.12s;
 }
 
 .mini-btn:hover {
   color: var(--text);
-  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
 }
 
 .mini-btn.danger:hover {
   color: #fca5a5;
-  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.32);
 }
 
-/* QUADRO KANBAN (TAREFAS DIÁRIAS) */
+/* QUADRO KANBAN ESTILO NOTION (COLUNAS ATÉ O FIM DA TELA + SCROLL INTERNO) */
 .kanban-board {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(225px, 1fr);
-  gap: 0.75rem;
+  grid-auto-columns: minmax(220px, 1fr);
+  gap: 0.6rem;
   overflow-x: auto;
-  padding-bottom: 0.55rem;
-  align-items: stretch;
+  padding-bottom: 0.35rem;
+  align-items: start;
   scrollbar-width: thin;
   scrollbar-color: var(--surface-2) transparent;
 }
@@ -1266,138 +1288,196 @@ html, body {
 
 .kanban-col {
   min-width: 0;
-  min-height: 220px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0.85rem;
-  padding: 0.65rem;
+  max-height: calc(100dvh - 238px);
+  background: rgba(255, 255, 255, 0.024);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 0.62rem;
+  padding: 0.52rem;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.42rem;
   transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
 
+/* Tons sutis por status inspirados no Notion Dark Board */
+.kanban-col.st-nao-feito {
+  background: rgba(239, 68, 68, 0.04);
+  border-color: rgba(239, 68, 68, 0.11);
+}
+.kanban-col.st-desnecessario {
+  background: rgba(161, 161, 170, 0.028);
+  border-color: rgba(255, 255, 255, 0.055);
+}
+.kanban-col.st-a-fazer {
+  background: rgba(255, 255, 255, 0.024);
+  border-color: rgba(255, 255, 255, 0.065);
+}
+.kanban-col.st-fazendo {
+  background: rgba(245, 158, 11, 0.045);
+  border-color: rgba(245, 158, 11, 0.12);
+}
+.kanban-col.st-parcial {
+  background: rgba(59, 130, 246, 0.045);
+  border-color: rgba(59, 130, 246, 0.12);
+}
+.kanban-col.st-feito {
+  background: rgba(34, 197, 94, 0.045);
+  border-color: rgba(34, 197, 94, 0.12);
+}
+
+body.is-kanban-dragging .kanban-col {
+  min-height: 120px;
+}
+
 .kanban-col.is-drag-over {
-  border-color: var(--accent);
-  background: #23232a;
-  box-shadow: 0 0 0 2px rgba(228, 228, 231, 0.18);
+  border-color: rgba(244, 244, 245, 0.45);
+  box-shadow: 0 0 0 1px rgba(244, 244, 245, 0.22);
 }
 
 .kanban-col-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.15rem 0.2rem 0.45rem;
-  border-bottom: 1px solid var(--border);
+  gap: 0.45rem;
+  padding: 0.1rem 0.1rem 0.18rem;
+  flex-shrink: 0;
 }
 
-.kanban-col-title-wrap {
-  display: flex;
+.kanban-status-pill {
+  display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  min-width: 0;
+  gap: 0.36rem;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text);
+  max-width: 100%;
+}
+
+.kanban-status-pill.st-nao-feito {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fecaca;
+}
+.kanban-status-pill.st-desnecessario {
+  background: rgba(161, 161, 170, 0.16);
+  color: #d4d4d8;
+}
+.kanban-status-pill.st-a-fazer {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e4e4e7;
+}
+.kanban-status-pill.st-fazendo {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fde68a;
+}
+.kanban-status-pill.st-parcial {
+  background: rgba(59, 130, 246, 0.22);
+  color: #bfdbfe;
+}
+.kanban-status-pill.st-feito {
+  background: rgba(34, 197, 94, 0.22);
+  color: #bbf7d0;
 }
 
 .kanban-dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
   background: var(--muted);
 }
 
 .kanban-dot.st-a-fazer { background: #a1a1aa; }
-.kanban-dot.st-fazendo { background: #3b82f6; }
-.kanban-dot.st-parcial { background: #f59e0b; }
-.kanban-dot.st-feito { background: #22c55e; }
-.kanban-dot.st-nao-feito { background: #ef4444; }
-.kanban-dot.st-desnecessario { background: #52525b; }
+.kanban-dot.st-fazendo { background: #fbbf24; }
+.kanban-dot.st-parcial { background: #60a5fa; }
+.kanban-dot.st-feito { background: #4ade80; }
+.kanban-dot.st-nao-feito { background: #f87171; }
+.kanban-dot.st-desnecessario { background: #9ca3af; }
 
 .kanban-col-title {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.kanban-col-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  min-height: 120px;
-}
-
-.kanban-empty {
-  flex: 1;
-  min-height: 96px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  border: 1px dashed var(--border);
-  border-radius: 0.65rem;
-  padding: 0.75rem;
-  font-size: 0.76rem;
+.kanban-col-count {
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--muted);
-  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
 }
 
-.kanban-col.is-drag-over .kanban-empty {
-  border-color: var(--accent);
-  color: var(--text);
-  opacity: 1;
-}
-
-.kanban-card {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-left: 3px solid rgba(161, 161, 170, 0.35);
-  border-radius: 0.68rem;
-  padding: 0.65rem 0.72rem;
+/* Scroll vertical interno dentro de cada coluna de status */
+.kanban-col-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
-  gap: 0.42rem;
+  gap: 0.38rem;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.kanban-col-body:empty {
+  display: none;
+}
+
+.kanban-col-body::-webkit-scrollbar {
+  width: 4px;
+}
+
+.kanban-col-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+
+/* Card de tarefa compacto com altura travada */
+.kanban-card {
+  flex-shrink: 0;
+  height: 68px;
+  background: rgba(24, 24, 28, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 0.48rem;
+  padding: 0.48rem 0.58rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.3rem;
+  overflow: hidden;
   cursor: grab;
-  transition: border-color 0.15s, transform 0.15s, opacity 0.15s, box-shadow 0.15s;
+  transition: background 0.12s, border-color 0.12s, transform 0.12s, opacity 0.12s;
+}
+
+.kanban-col.st-fazendo .kanban-card {
+  background: rgba(245, 158, 11, 0.055);
+  border-color: rgba(245, 158, 11, 0.13);
+}
+
+.kanban-col.st-feito .kanban-card {
+  background: rgba(34, 197, 94, 0.055);
+  border-color: rgba(34, 197, 94, 0.13);
 }
 
 .kanban-card:hover {
-  border-color: var(--border-strong);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 .kanban-card:active {
   cursor: grabbing;
 }
 
-.kanban-card.prio-obrigatorio {
-  border-left-color: #ef4444;
-}
-
-.kanban-card.prio-alta {
-  border-left-color: #f59e0b;
-}
-
-.kanban-card.prio-baixa {
-  border-left-color: rgba(161, 161, 170, 0.45);
-}
-
 .kanban-card.is-dragging {
-  opacity: 0.42;
+  opacity: 0.4;
   transform: scale(0.98);
 }
 
-.kanban-card.is-done {
-  opacity: 0.68;
-}
-
 .kanban-card.is-done .task-title {
-  text-decoration: line-through;
-  color: var(--muted);
+  opacity: 0.72;
 }
 
 .kanban-card-head {
@@ -1405,90 +1485,173 @@ html, body {
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.35rem;
+  min-width: 0;
 }
 
 .kanban-card .task-title {
-  font-size: 0.88rem;
-  line-height: 1.3;
+  font-size: 0.83rem;
+  font-weight: 500;
+  line-height: 1.28;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kanban-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.12rem;
+  opacity: 0;
+  flex-shrink: 0;
+  transition: opacity 0.12s;
+}
+
+.kanban-card:hover .kanban-card-actions,
+.kanban-card:focus-within .kanban-card-actions {
+  opacity: 1;
+}
+
+.kanban-icon-btn {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 0.3rem;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+
+.kanban-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+}
+
+.kanban-icon-btn.danger:hover {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
 }
 
 .kanban-card-badges {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  flex-wrap: wrap;
+  gap: 0.42rem;
+  min-width: 0;
 }
 
-.kanban-obs {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 0.76rem;
-}
-
-.kanban-card-footer {
-  display: flex;
-  flex-direction: column;
-  gap: 0.38rem;
-  margin-top: 0.15rem;
-  padding-top: 0.42rem;
-  border-top: 1px solid var(--border);
-}
-
-.kanban-status-select {
-  width: 100%;
-  font-size: 0.74rem;
-  padding: 0.28rem 0.42rem;
-}
-
-.kanban-card-btns {
-  display: flex;
-  gap: 0.35rem;
-}
-
-.kanban-card-btns .mini-btn {
-  flex: 1;
-  text-align: center;
-  padding: 0.28rem 0.4rem;
+.kanban-time {
   font-size: 0.72rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
-/* CALENDÁRIO */
-.cal-month-nav {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+.kanban-days {
+  font-size: 0.69rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-left: auto;
 }
 
-.cal-month-nav h2 {
-  min-width: 155px;
-  text-align: center;
+.kanban-mobile-footer {
+  display: none;
+}
+
+.kanban-add-btn {
+  flex-shrink: 0;
+  width: 100%;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  border-radius: 0.44rem;
+  padding: 0.38rem 0.55rem;
+  text-align: left;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.kanban-add-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+}
+
+/* CALENDÁRIO ESTILO NOTION (GRADE PLANA COM DIVISÓRIAS FINAS) */
+.cal-header {
+  padding-bottom: 0.15rem;
+}
+
+.cal-title {
+  font-size: 1.05rem;
+  font-weight: 600;
   text-transform: capitalize;
+  letter-spacing: -0.01em;
+}
+
+.cal-nav-arrows {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.cal-arrow-btn,
+.cal-today-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+  border-radius: 0.38rem;
+  cursor: pointer;
+  font-size: 0.79rem;
+  font-weight: 500;
+  padding: 0.28rem 0.52rem;
+  transition: background 0.12s, color 0.12s;
+}
+
+.cal-arrow-btn {
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.24rem 0.46rem;
+}
+
+.cal-arrow-btn:hover,
+.cal-today-btn:hover {
+  background: rgba(255, 255, 255, 0.065);
+  color: var(--text);
 }
 
 .segmented {
   display: inline-flex;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0.6rem;
-  padding: 0.18rem;
-  gap: 0.18rem;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 0.45rem;
+  padding: 0.14rem;
+  gap: 0.14rem;
 }
 
 .seg-btn {
   background: transparent;
   border: none;
   color: var(--muted);
-  border-radius: 0.45rem;
-  padding: 0.34rem 0.72rem;
-  font-size: 0.8rem;
+  border-radius: 0.34rem;
+  padding: 0.26rem 0.62rem;
+  font-size: 0.77rem;
+  font-weight: 500;
   cursor: pointer;
+  transition: color 0.12s, background 0.12s;
+}
+
+.seg-btn:hover {
+  color: var(--text);
 }
 
 .seg-btn.active {
-  background: var(--surface-2);
+  background: rgba(255, 255, 255, 0.1);
   color: var(--text);
   font-weight: 600;
 }
@@ -1502,74 +1665,129 @@ html, body {
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0.9rem;
-  padding: 0.85rem;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
 }
 
 .cal-weekdays {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   text-align: center;
-  font-size: 0.76rem;
+  font-size: 0.73rem;
   font-weight: 500;
   color: var(--muted);
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 0.5rem;
+  padding: 0.2rem 0 0.45rem;
 }
 
 .cal-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.38rem;
+  gap: 1px;
+  background: rgba(255, 255, 255, 0.068);
+  border: 1px solid rgba(255, 255, 255, 0.068);
+  border-radius: 0.5rem;
+  overflow: hidden;
 }
 
 .cal-cell {
   min-width: 0;
-  min-height: 112px;
+  min-height: 118px;
   overflow: hidden;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 0.65rem;
-  padding: 0.45rem;
+  background: #141417;
+  border: none;
+  border-radius: 0;
+  padding: 0.38rem 0.42rem;
   display: flex;
   flex-direction: column;
   gap: 0.28rem;
   cursor: pointer;
   text-align: left;
   color: var(--text);
-  transition: border-color 0.15s, background 0.15s;
+  transition: background 0.12s;
 }
 
 .cal-cell:hover {
-  border-color: var(--border-strong);
-  background: #17171b;
+  background: #19191d;
 }
 
 .cal-cell:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
 }
 
 .cal-cell.other-month {
-  opacity: 0.36;
+  background: #111113;
 }
 
-.cal-cell.is-today {
-  border-color: rgba(255, 255, 255, 0.42);
+.cal-cell.other-month .cal-day-num {
+  color: rgba(161, 161, 170, 0.48);
+}
+
+.cal-cell.other-month .cal-cell-events {
+  opacity: 0.55;
 }
 
 .cal-cell.selected {
-  background: #23232a;
-  border-color: var(--accent);
+  background: #1a1a20;
+}
+
+.cal-cell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 22px;
+}
+
+.cal-add-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 0.3rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s, background 0.12s, color 0.12s;
+}
+
+.cal-cell:hover .cal-add-btn,
+.cal-cell:focus-within .cal-add-btn {
+  opacity: 1;
+}
+
+.cal-add-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
 }
 
 .cal-day-num {
-  font-size: 0.82rem;
+  margin-left: auto;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--muted);
+  line-height: 1;
+  padding: 0.18rem 0.3rem;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-cell.is-today .cal-day-num {
+  background: #eb5757;
+  color: #ffffff;
   font-weight: 600;
-  line-height: 1.1;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 0.34rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .cal-cell-events {
@@ -1577,57 +1795,134 @@ html, body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.24rem;
   overflow: hidden;
 }
 
-.cal-mini-chip {
-  display: block;
+.cal-event-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
   width: 100%;
   max-width: 100%;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 0.36rem;
+  padding: 0.28rem 0.38rem;
   text-align: left;
   font-family: inherit;
+  color: var(--text);
   cursor: pointer;
-  font-size: 0.72rem;
-  line-height: 1.3;
-  padding: 0.14rem 0.35rem;
-  border-radius: 0.3rem;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.cal-event-card:hover {
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.cal-event-card.st-feito {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.28);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.cal-event-card.st-feito:hover {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: rgba(34, 197, 94, 0.4);
+}
+
+.cal-event-card.st-nao-feito {
+  opacity: 0.52;
+}
+
+.cal-event-card.st-nao-feito .cal-ev-title {
+  text-decoration: line-through;
+}
+
+#panel-calendario .task-card.st-feito,
+#cal-day-modal .task-card.st-feito {
+  background: rgba(34, 197, 94, 0.12);
+  border-radius: 0.42rem;
+  padding-left: 0.55rem;
+  padding-right: 0.55rem;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+#panel-calendario .task-card.st-feito:hover,
+#cal-day-modal .task-card.st-feito:hover {
+  background: rgba(34, 197, 94, 0.18);
+}
+
+#panel-calendario .task-card.st-nao-feito,
+#cal-day-modal .task-card.st-nao-feito {
+  opacity: 0.52;
+}
+
+#panel-calendario .task-card.st-nao-feito .task-title,
+#cal-day-modal .task-card.st-nao-feito .task-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.cal-ev-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.cal-ev-title {
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  background: var(--surface-2);
-  color: var(--text);
-  transition: filter 0.15s;
 }
 
-.cal-mini-chip:hover {
-  filter: brightness(1.18);
+.cal-ev-time {
+  font-size: 0.67rem;
+  color: var(--muted);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
-.cal-mini-chip.prio-obrigatorio {
-  background: rgba(239, 68, 68, 0.22);
-  color: #fecaca;
+.cal-ev-tags {
+  display: flex;
+  align-items: center;
+  gap: 0.26rem;
+  flex-wrap: wrap;
 }
 
-.cal-mini-chip.prio-alta {
-  background: rgba(245, 158, 11, 0.22);
-  color: #fde68a;
+.cal-ev-tags .badge {
+  font-size: 0.64rem;
+  padding: 0.06rem 0.34rem;
 }
 
-.cal-mini-chip.is-done {
-  opacity: 0.5;
-  text-decoration: line-through;
+.cal-ev-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  font-size: 0.64rem;
+  padding: 0.06rem 0.36rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .cal-more {
   font-size: 0.66rem;
   color: var(--muted);
-  padding-left: 0.15rem;
+  padding-left: 0.18rem;
 }
 
 .item-list.compact .task-card {
-  padding: 0.55rem 0.72rem;
+  padding: 0.45rem 0.35rem;
 }
 
 /* MODAL CRIAR / EDITAR */
@@ -1825,21 +2120,36 @@ html, body {
     background: var(--surface);
   }
   .agenda-panel {
-    padding: 0.95rem 0.9rem calc(1.4rem + env(safe-area-inset-bottom));
+    padding: 0.9rem 0.9rem calc(1.4rem + env(safe-area-inset-bottom));
   }
-  .cal-grid-wrap {
-    padding: 0.65rem;
-  }
-  .cal-grid {
-    gap: 0.26rem;
+  .kanban-col {
+    max-height: calc(100dvh - 275px);
   }
   .cal-cell {
-    min-height: 86px;
-    padding: 0.35rem;
+    min-height: 92px;
+    padding: 0.3rem;
   }
-  .cal-mini-chip {
-    font-size: 0.67rem;
-    padding: 0.1rem 0.28rem;
+  .cal-ev-tags {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .kanban-card {
+    height: auto;
+    min-height: 68px;
+  }
+  .kanban-card-actions {
+    opacity: 1;
+  }
+  .kanban-mobile-footer {
+    display: block;
+    margin-top: 0.15rem;
+  }
+  .kanban-status-select {
+    width: 100%;
+    font-size: 0.74rem;
+    padding: 0.26rem 0.42rem;
   }
 }
 
@@ -1857,15 +2167,15 @@ html, body {
     font-size: 0.8rem;
   }
   .agenda-panel {
-    padding: 0.85rem 0.7rem calc(1.25rem + env(safe-area-inset-bottom));
+    padding: 0.8rem 0.7rem calc(1.25rem + env(safe-area-inset-bottom));
   }
   .agenda-container {
-    gap: 0.85rem;
+    gap: 0.75rem;
   }
   .agenda-header {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.6rem;
+    gap: 0.55rem;
   }
   .agenda-header-actions {
     width: 100%;
@@ -1876,19 +2186,13 @@ html, body {
     flex: 1;
     text-align: center;
   }
-  .cal-month-nav {
-    width: 100%;
-    justify-content: space-between;
-  }
-  .cal-month-nav h2 {
-    flex: 1;
-    min-width: 0;
-    font-size: 1.05rem;
+  .cal-header .agenda-header-actions > .btn-solid {
+    flex: 0 1 auto;
   }
   .pill-row {
     flex-wrap: nowrap;
     overflow-x: auto;
-    padding-bottom: 0.2rem;
+    padding-bottom: 0.3rem;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
@@ -1899,12 +2203,18 @@ html, body {
     flex-shrink: 0;
   }
   .score-card {
-    padding: 0.8rem 0.85rem;
+    padding: 0.55rem 0.7rem;
+    gap: 0.45rem 0.7rem;
+  }
+  .score-bar-track {
+    order: 3;
+    flex-basis: 100%;
   }
   .task-card {
     flex-direction: column;
-    padding: 0.72rem 0.8rem;
-    gap: 0.6rem;
+    align-items: stretch;
+    padding: 0.65rem 0.3rem;
+    gap: 0.5rem;
   }
   .task-actions {
     width: 100%;
@@ -1914,38 +2224,44 @@ html, body {
   .status-select {
     flex: 1;
     min-width: 120px;
-    padding: 0.44rem 0.55rem;
-    font-size: 0.82rem;
+    padding: 0.38rem 0.5rem;
+    font-size: 0.8rem;
   }
   .mini-btn {
-    padding: 0.42rem 0.65rem;
-    font-size: 0.78rem;
-  }
-  .cal-grid-wrap {
-    padding: 0.45rem;
-    border-radius: 0.75rem;
+    padding: 0.36rem 0.6rem;
+    font-size: 0.76rem;
   }
   .cal-weekdays {
     font-size: 0.68rem;
-    padding-bottom: 0.35rem;
-    margin-bottom: 0.35rem;
-  }
-  .cal-grid {
-    gap: 0.18rem;
+    padding-bottom: 0.3rem;
   }
   .cal-cell {
-    min-height: 64px;
+    min-height: 68px;
     padding: 0.22rem;
-    border-radius: 0.45rem;
     gap: 0.16rem;
   }
-  .cal-day-num {
-    font-size: 0.74rem;
+  .cal-add-btn {
+    display: none;
   }
-  .cal-mini-chip {
-    font-size: 0.6rem;
-    padding: 0.06rem 0.2rem;
-    border-radius: 0.22rem;
+  .cal-day-num {
+    font-size: 0.7rem;
+    padding: 0.1rem 0.22rem;
+  }
+  .cal-cell.is-today .cal-day-num {
+    min-width: 19px;
+    height: 19px;
+    font-size: 0.68rem;
+    padding: 0 0.24rem;
+  }
+  .cal-event-card {
+    padding: 0.14rem 0.24rem;
+    border-radius: 0.24rem;
+  }
+  .cal-ev-title {
+    font-size: 0.62rem;
+  }
+  .cal-ev-time {
+    display: none;
   }
   .cal-more {
     font-size: 0.58rem;
@@ -1958,35 +2274,26 @@ html, body {
     border-radius: 0.85rem;
   }
   .kanban-board {
-    grid-auto-columns: minmax(250px, 82vw);
-    gap: 0.6rem;
+    grid-auto-columns: minmax(240px, 80vw);
+    gap: 0.55rem;
     scroll-snap-type: x proximity;
   }
   .kanban-col {
     scroll-snap-align: start;
-    min-height: 190px;
-  }
-  .kanban-status-select {
-    font-size: 0.8rem;
-    padding: 0.4rem 0.5rem;
-  }
-  .kanban-card-btns .mini-btn {
-    padding: 0.38rem 0.5rem;
-    font-size: 0.76rem;
+    max-height: 62dvh;
   }
 }
 
 @media (max-width: 400px) {
   .cal-cell {
-    min-height: 54px;
+    min-height: 58px;
     padding: 0.16rem;
   }
   .cal-day-num {
-    font-size: 0.7rem;
+    font-size: 0.66rem;
   }
-  .cal-mini-chip {
-    font-size: 0.56rem;
-    padding: 0.05rem 0.16rem;
+  .cal-ev-title {
+    font-size: 0.58rem;
   }
   .form-row {
     grid-template-columns: 1fr;
