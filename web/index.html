@@ -11,7 +11,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icon.svg" />
-  <link rel="stylesheet" href="/styles.css?v=0.13.1" />
+  <link rel="stylesheet" href="/styles.css?v=0.14.2" />
 </head>
 <body>
   <!-- TELA DE LOGIN -->
@@ -42,12 +42,42 @@
   <!-- TELA PRINCIPAL DO ASSISTENTE -->
   <section id="chat-view" class="view hidden">
     <header class="topbar">
-      <div class="topbar-left">
-        <span class="orb" id="status-orb"></span>
-        <div>
-          <div class="topbar-title">ATA</div>
-          <div class="topbar-user" id="user-badge">—</div>
+      <div class="topbar-brand-nav">
+        <div class="topbar-left">
+          <canvas id="status-orb" class="jarvis-canvas jarvis-canvas-sm" width="34" height="34" data-jarvis-orb aria-hidden="true"></canvas>
+          <div class="topbar-identity">
+            <div class="topbar-title">ATA</div>
+            <div class="topbar-user" id="user-badge">—</div>
+          </div>
         </div>
+
+        <span class="topbar-divider" aria-hidden="true"></span>
+
+        <!-- NAVEGAÇÃO PRINCIPAL -->
+        <nav class="nav-tabs" aria-label="Áreas do ATA">
+          <button id="tab-chat" type="button" class="nav-tab active" data-tab="chat">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Chat</span>
+          </button>
+          <button id="tab-tarefas" type="button" class="nav-tab" data-tab="tarefas">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 11l3 3L22 4"></path>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+            <span>Tarefas Diárias</span>
+          </button>
+          <button id="tab-calendario" type="button" class="nav-tab" data-tab="calendario">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span>Calendário</span>
+          </button>
+        </nav>
       </div>
 
       <div class="topbar-controls">
@@ -67,41 +97,21 @@
       </div>
     </header>
 
-    <!-- NAVEGAÇÃO PRINCIPAL -->
-    <nav class="nav-tabs" aria-label="Áreas do ATA">
-      <button id="tab-chat" type="button" class="nav-tab active" data-tab="chat">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-        </svg>
-        <span>Chat</span>
-      </button>
-      <button id="tab-tarefas" type="button" class="nav-tab" data-tab="tarefas">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M9 11l3 3L22 4"></path>
-          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-        </svg>
-        <span>Tarefas Diárias</span>
-      </button>
-      <button id="tab-calendario" type="button" class="nav-tab" data-tab="calendario">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-          <line x1="16" y1="2" x2="16" y2="6"></line>
-          <line x1="8" y1="2" x2="8" y2="6"></line>
-          <line x1="3" y1="10" x2="21" y2="10"></line>
-        </svg>
-        <span>Calendário</span>
-      </button>
-    </nav>
-
-    <!-- ABA 1: CHAT -->
-    <main id="messages" class="messages">
-      <div id="empty-state" class="empty-state">
-        <img src="/icon.svg" alt="ATA" class="empty-logo" />
-        <h2>Pronto para ajudar.</h2>
-        <p>Digite ou use o microfone para gerenciar suas tarefas, calendário e notas.</p>
-        <div class="integrations" aria-label="Integrações conectadas">
+    <!-- ABA 1: HOME (PALCO 60% ESQUERDA NO PC + CHAT 40% DIREITA) -->
+    <div id="home-workspace" class="home-workspace">
+      <aside id="stage-panel" class="stage-panel" aria-label="Espaço de visualização do ATA">
+        <div id="stage-default" class="stage-default">
+          <div class="stage-orb-wrap">
+            <canvas id="jarvis-core" class="jarvis-canvas jarvis-canvas-lg" width="320" height="320" data-jarvis-orb aria-hidden="true"></canvas>
+          </div>
+          <div class="stage-status-pill" id="stage-pill">
+            <span class="stage-status-dot" aria-hidden="true"></span>
+            <span id="stage-status">Pronto</span>
+          </div>
+        </div>
+        <div class="stage-footer">
           <div class="integration-badge" title="Obsidian conectado">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="12 2 19 7 21 15 13 22 5 17 4 9 12 2"></polygon>
               <polyline points="12 2 10 11 13 22"></polyline>
               <polyline points="10 11 19 7"></polyline>
@@ -109,8 +119,81 @@
             <span>Obsidian</span>
           </div>
         </div>
+        <div id="stage-content" class="stage-content hidden"></div>
+      </aside>
+
+      <div id="chat-pane" class="chat-pane">
+        <div class="chat-pane-head">
+          <span class="chat-pane-title">Conversa</span>
+        </div>
+        <main id="messages" class="messages">
+          <div id="empty-state" class="empty-state">
+            <canvas id="jarvis-mobile" class="jarvis-canvas jarvis-canvas-mobile" width="180" height="180" data-jarvis-orb aria-hidden="true"></canvas>
+            <h2>Como posso ajudar?</h2>
+            <p>Fale ou digite para gerenciar tarefas, calendário, pessoas e notas.</p>
+            <div class="quick-prompts" aria-label="Sugestões rápidas">
+              <button type="button" class="quick-prompt-btn" data-quick-prompt="Briefing do dia">
+                <span>Briefing do dia</span>
+              </button>
+              <button type="button" class="quick-prompt-btn" data-quick-prompt="Quais são minhas tarefas de hoje?">
+                <span>Tarefas de hoje</span>
+              </button>
+              <button type="button" class="quick-prompt-btn" data-quick-prompt="Quais são os próximos eventos do meu calendário?">
+                <span>Próximos eventos</span>
+              </button>
+            </div>
+            <div class="integrations empty-mobile-integrations" aria-label="Integrações conectadas">
+              <div class="integration-badge" title="Obsidian conectado">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="12 2 19 7 21 15 13 22 5 17 4 9 12 2"></polygon>
+                  <polyline points="12 2 10 11 13 22"></polyline>
+                  <polyline points="10 11 19 7"></polyline>
+                </svg>
+                <span>Obsidian</span>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <!-- Barra de gravação ativa -->
+        <div id="recording-bar" class="recording-bar hidden">
+          <div class="rec-indicator">
+            <span class="rec-dot"></span>
+            <span id="rec-timer">00:00</span>
+            <span class="rec-label">Gravando áudio</span>
+          </div>
+          <div class="rec-actions">
+            <button id="rec-cancel" type="button" class="btn-ghost">Cancelar</button>
+            <button id="rec-send" type="button" class="btn-send-rec">Enviar</button>
+          </div>
+        </div>
+
+        <!-- Barra de entrada (Chat) -->
+        <footer id="composer-bar" class="composer">
+          <div class="composer-shell">
+            <button id="mic-btn" type="button" class="mic-btn" aria-label="Gravar comando de voz" title="Gravar comando de voz">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+                <path d="M5 10v1a7 7 0 0 0 14 0v-1"></path>
+                <line x1="12" y1="18" x2="12" y2="22"></line>
+                <line x1="8" y1="22" x2="16" y2="22"></line>
+              </svg>
+            </button>
+            <textarea
+              id="chat-input"
+              rows="1"
+              placeholder="Pergunte ou peça algo ao ATA..."
+            ></textarea>
+            <button id="send-btn" type="button" class="send-btn" aria-label="Enviar mensagem" title="Enviar mensagem">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+        </footer>
       </div>
-    </main>
+    </div>
 
     <!-- ABA 2: TAREFAS DIÁRIAS -->
     <section id="panel-tarefas" class="agenda-panel hidden" aria-label="Tarefas Diárias">
@@ -218,42 +301,6 @@
         </div>
       </div>
     </section>
-
-    <!-- Barra de gravação ativa -->
-    <div id="recording-bar" class="recording-bar hidden">
-      <div class="rec-indicator">
-        <span class="rec-dot"></span>
-        <span id="rec-timer">00:00</span>
-        <span class="rec-label">Gravando áudio</span>
-      </div>
-      <div class="rec-actions">
-        <button id="rec-cancel" type="button" class="btn-ghost">Cancelar</button>
-        <button id="rec-send" type="button" class="btn-send-rec">Enviar</button>
-      </div>
-    </div>
-
-    <!-- Barra de entrada (Chat) -->
-    <footer id="composer-bar" class="composer">
-      <button id="mic-btn" type="button" class="mic-btn" aria-label="Gravar comando de voz" title="Gravar comando de voz">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="9" y="2" width="6" height="12" rx="3"></rect>
-          <path d="M5 10v1a7 7 0 0 0 14 0v-1"></path>
-          <line x1="12" y1="18" x2="12" y2="22"></line>
-          <line x1="8" y1="22" x2="16" y2="22"></line>
-        </svg>
-      </button>
-      <textarea
-        id="chat-input"
-        rows="1"
-        placeholder="Mensagem para o ATA..."
-      ></textarea>
-      <button id="send-btn" type="button" class="send-btn" aria-label="Enviar mensagem" title="Enviar mensagem">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="22" y1="2" x2="11" y2="13"></line>
-          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-        </svg>
-      </button>
-    </footer>
   </section>
 
   <!-- MODAL DE EVENTOS DO DIA (CALENDÁRIO) -->
@@ -370,7 +417,8 @@
     </div>
   </div>
 
-  <script src="/agenda.js?v=0.13.1"></script>
-  <script src="/app.js?v=0.13.1"></script>
+  <script src="/jarvis-orb.js?v=0.14.2"></script>
+  <script src="/agenda.js?v=0.14.2"></script>
+  <script src="/app.js?v=0.14.2"></script>
 </body>
 </html>

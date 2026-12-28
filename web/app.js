@@ -41,6 +41,13 @@
   const clearBtn = document.getElementById('clear-btn');
   const logoutBtn = document.getElementById('logout-btn');
 
+  const homeWorkspace = document.getElementById('home-workspace');
+  const stageDefault = document.getElementById('stage-default');
+  const stageContent = document.getElementById('stage-content');
+  const stagePill = document.getElementById('stage-pill');
+  const stageStatus = document.getElementById('stage-status');
+  const jarvisCore = document.getElementById('jarvis-core');
+
   const messagesEl = document.getElementById('messages');
   const emptyState = document.getElementById('empty-state');
   const chatInput = document.getElementById('chat-input');
@@ -61,7 +68,7 @@
   const requiredEls = {
     loginView, chatView, loginForm, loginUser, loginPass, loginBtn, loginError,
     statusOrb, userBadge, ttsToggle, stopVoiceBtn, briefingBtn, clearBtn, logoutBtn,
-    messagesEl, panelTarefas, panelCalendario,
+    messagesEl, homeWorkspace, panelTarefas, panelCalendario,
     chatInput, sendBtn, micBtn, recordingBar, composerBar, recTimer, recCancel, recSend,
   };
   const missingEls = Object.keys(requiredEls).filter((k) => !requiredEls[k]);
@@ -193,12 +200,35 @@
     }
   }
 
+  const PRESENCE_LABELS = {
+    idle: 'Pronto',
+    recording: 'Ouvindo',
+    busy: 'Processando',
+    speaking: 'Falando',
+  };
+
+  function syncPresenceState() {
+    const isRec = Boolean(mediaRecorder && mediaRecorder.state === 'recording');
+    const isSpeaking = Boolean(currentAudio && !currentAudio.paused);
+    const mode = isRec ? 'recording' : (busy ? 'busy' : (isSpeaking ? 'speaking' : 'idle'));
+
+    for (const target of [statusOrb, jarvisCore, stagePill]) {
+      if (!target) continue;
+      target.classList.toggle('busy', mode === 'busy');
+      target.classList.toggle('is-busy', mode === 'busy');
+      target.classList.toggle('is-recording', mode === 'recording');
+      target.classList.toggle('is-speaking', mode === 'speaking');
+    }
+    if (stageStatus) stageStatus.textContent = PRESENCE_LABELS[mode] || PRESENCE_LABELS.idle;
+    if (window.AtaJarvisOrb) window.AtaJarvisOrb.setMode(mode);
+  }
+
   function setBusy(state) {
     busy = state;
-    statusOrb.classList.toggle('busy', state);
     sendBtn.disabled = state;
     micBtn.disabled = state;
     briefingBtn.disabled = state;
+    syncPresenceState();
   }
 
   // Volta os botões de voz ao estado parado e libera o áudio atual
@@ -212,6 +242,7 @@
     currentAudioUrl = null;
     currentAudio = null;
     stopVoiceBtn.classList.add('hidden');
+    syncPresenceState();
   }
 
   function stopSpeaking() {
@@ -279,10 +310,11 @@
       const finish = () => {
         if (currentAudio === audio) resetSpeakingUi();
       };
+      audio.addEventListener('play', syncPresenceState);
       audio.addEventListener('ended', finish);
       audio.addEventListener('pause', finish);
       audio.addEventListener('error', finish);
-      audio.play().catch(finish);
+      audio.play().then(syncPresenceState).catch(finish);
     } catch (_) {
       resetSpeakingUi();
     }
@@ -562,6 +594,7 @@
       mediaStream.getTracks().forEach((t) => t.stop());
       mediaStream = null;
     }
+    syncPresenceState();
   }
 
   micBtn.addEventListener('click', async () => {
@@ -609,6 +642,7 @@
       recTimer.textContent = '00:00';
       composerBar.classList.add('hidden');
       recordingBar.classList.remove('hidden');
+      syncPresenceState();
       recInterval = setInterval(() => {
         recSeconds += 1;
         recTimer.textContent = formatSec(recSeconds);
@@ -640,7 +674,7 @@
     activeTab = resolvedTab;
     navTabs.forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === resolvedTab));
     const isChat = resolvedTab === 'chat';
-    messagesEl.classList.toggle('hidden', !isChat);
+    homeWorkspace.classList.toggle('hidden', !isChat);
     panelTarefas.classList.toggle('hidden', resolvedTab !== 'tarefas');
     panelCalendario.classList.toggle('hidden', resolvedTab !== 'calendario');
     clearBtn.classList.toggle('hidden', !isChat);
@@ -668,6 +702,14 @@
     btn.addEventListener('click', () => setActiveTab(btn.dataset.tab, { historyMode: 'push' }));
   });
 
+  document.querySelectorAll('[data-quick-prompt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (busy || !session) return;
+      const texto = btn.dataset.quickPrompt;
+      if (texto) sendToAssistant({ texto });
+    });
+  });
+
   window.addEventListener('popstate', () => {
     setActiveTab(tabFromPath(window.location.pathname), { historyMode: 'none' });
   });
@@ -693,6 +735,25 @@
     }
   }
 
+  // Gancho pronto para exibir conteúdos ricos (imagens, projetos, cards) nos 60% à esquerda no desktop
+  window.AtaStage = {
+    show(content) {
+      if (!stageContent || !stageDefault) return;
+      stageContent.innerHTML = '';
+      if (content instanceof Node) stageContent.appendChild(content);
+      else stageContent.textContent = String(content || '');
+      stageDefault.classList.add('hidden');
+      stageContent.classList.remove('hidden');
+    },
+    clear() {
+      if (!stageContent || !stageDefault) return;
+      stageContent.innerHTML = '';
+      stageContent.classList.add('hidden');
+      stageDefault.classList.remove('hidden');
+    },
+  };
+
   setActiveTab(tabFromPath(window.location.pathname), { historyMode: 'replace' });
   syncUiState();
+  syncPresenceState();
 })();

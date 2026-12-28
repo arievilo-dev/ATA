@@ -36,7 +36,8 @@
 
 	handle {
 		# Sem isso o Cloudflare guarda .js/.css por 4 h e mistura versões do PWA
-		header Cache-Control "no-cache"
+		header Cache-Control "no-cache, no-store, must-revalidate"
+		header CDN-Cache-Control "no-store"
 		root * /srv/web
 		try_files {path} /index.html
 		file_server
