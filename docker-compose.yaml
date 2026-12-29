@@ -74,7 +74,45 @@ services:
       obsidian:
         condition: service_started
 
-  caddy: # serve o PWA (./web) e faz proxy reverso seguro de /api/auth/login, /api/assistente e /api/tarefas
+  ata-metrics: # micro-serviço ultraleve (stdlib pura) de telemetria do servidor para o HUD (sem portas no host)
+    image: python:3.12-alpine
+    container_name: ata-metrics
+    command: [ "python3", "-B", "/app/server-metrics.py" ]
+    user: "65534:65534" # nobody: privilégio mínimo absoluto (lê arquivos 664/775 em :ro)
+    read_only: true
+    cap_drop: [ "ALL" ]
+    security_opt: [ "no-new-privileges:true" ]
+    mem_limit: 64m
+    cpus: "0.25"
+    pids_limit: 32
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+      - ATA_AUTH_SECRET=${ATA_AUTH_SECRET:-}
+      - METRICS_PORT=9100
+      - METRICS_DISK_PATH=/app/server-metrics.py
+      - METRICS_USERS_PATH=/auth/usuarios-ata.json
+      # Futuros HDs podem ser adicionados aqui separados por ';' (ex.: DRIVE_REDE:/host/disks/drive_rede;BACKUP:/host/disks/backup) + 1 linha :ro em volumes:
+      - METRICS_EXTRA_DISKS=DRIVE_REDE:/host/disks/drive_rede
+    volumes:
+      - ./scripts/server-metrics.py:/app/server-metrics.py:ro
+      - ./config:/auth:ro # diretório somente leitura (evita inode obsoleto em atomic rename de usuarios-ata.json)
+      - /sys:/host/sys:ro # garante resolução dos symlinks relativos ../../devices/pci... do hwmon0/k10temp
+      - /media/arievilo/DRIVE_REDE:/host/disks/drive_rede:ro
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1:9100/healthz >/dev/null 2>&1 || exit 1" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+    restart: unless-stopped
+
+  caddy: # serve o PWA (./web) e faz proxy reverso seguro de /api/auth/login, /api/assistente, /api/tarefas e /api/sistema
     image: caddy:2-alpine
     container_name: ata-web
     environment:

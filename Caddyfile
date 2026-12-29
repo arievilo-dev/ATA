@@ -30,6 +30,34 @@
 		reverse_proxy n8n:5678
 	}
 
+	@sistema_not_get {
+		not method GET
+	}
+
+	handle /api/sistema {
+		header {
+			Cache-Control "no-store"
+			CDN-Cache-Control "no-store"
+			Pragma "no-cache"
+			defer
+		}
+
+		handle @sistema_not_get {
+			header Allow "GET"
+			header Content-Type "application/json; charset=utf-8"
+			respond `{"ok":false,"erro":"Método não permitido."}` 405
+		}
+
+		handle {
+			reverse_proxy ata-metrics:9100 {
+				transport http {
+					dial_timeout 2s
+					response_header_timeout 3s
+				}
+			}
+		}
+	}
+
 	handle /api/* {
 		header Content-Type application/json
 		respond `{"ok":false,"erro":"Rota não permitida pelo gateway do ATA."}` 404
