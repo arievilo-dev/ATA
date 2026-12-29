@@ -25,3 +25,13 @@ Este documento define o fluxo obrigatório de planejamento e aprovação para ag
 - O agente deve **apenas alterar código e arquivos** do projeto.
 - Para testar qualquer funcionalidade, o agente deve **informar via chat os comandos exatos** que o usuário deve rodar, explicando o resultado esperado de cada um.
 - Comandos somente leitura e de validação estática (ex.: `docker compose config`, validar JSON/YAML, `git status`) são permitidos.
+
+---
+
+## 4. Integração com o Fluxo Padrão do Squad
+- Este repositório opera com o **Dev & Data Squad** definido em `AGENTS.md` (seção 6.1) e suas skills em `.agents/skills/`:
+  - **Feature nova / mudança média ou grande:** `squad-plan` (plano em artefato + aprovação do PO + registro em `docs/plans/`) → `squad-build` (especialistas + `qa` obrigatório + `cybersec` quando aplicável).
+  - **Bug ou ajuste pontual:** `squad-fix` (plano curto em artefato + aprovação do PO + teste de regressão + `qa` obrigatório).
+  - **Análise de dados, KPIs ou ML/IA:** `squad-data` (aprovação de métricas pelo PO → dados/modelo → `qa`).
+  - **Auditoria e segurança:** `squad-review` (somente leitura) ou `squad-pentest` (autorização explícita de escopo pelo PO antes de qualquer ataque).
+- As regras das seções 1, 2 e 3 acima (plano em artefato, aprovação prévia e execução manual de infraestrutura) prevalecem em **todos** os modos do squad.

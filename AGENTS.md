@@ -123,6 +123,30 @@ Sem comando explícito, o Orquestrador escolhe o modo pela complexidade:
 
 Em qualquer modo, os pontos de decisão da seção 3 e as regras de `.agents/rules/development.md` e `.agents/rules/git.md` são obrigatórios.
 
+### 6.1. FLUXO PADRÃO DO DIA A DIA (OBRIGATÓRIO)
+
+Toda demanda recebida no repositório segue automaticamente um dos 4 trilhos abaixo, sem precisar o PO lembrar cada etapa manualmente:
+
+1. **Feature nova ou mudança média/grande (`squad-plan` → `squad-build`):**
+   - **Etapa 1 — Planejamento (`squad-plan`):** o PO envia a demanda (ou referencia um arquivo em `bugs_and_issues/`). O Orquestrador aciona `arch` (e especialistas de dados/ML se aplicável), gera a Proposta de Escopo, critérios de aceite, riscos e decisões pendentes em **artefato** (conforme `development.md`) e **pausa aguardando aprovação do PO**. Após aprovado, registra o plano em `docs/plans/AAAA-MM-DD-<tema>.md`.
+   - **Etapa 2 — Execução (`squad-build`):** somente após aprovação explícita do PO, executa os especialistas necessários (em paralelo quando independentes), passa obrigatoriamente por **`qa`** (e por **`cybersec`** sempre que tocar autenticação, endpoints expostos, dados pessoais/LGPD, segredos, infra ou LLM) e entrega o resumo com checklist dos critérios de aceite, classificação SemVer e comandos manuais para o usuário (n8n/Docker/cache).
+   - **Etapa 3 — Fechamento (sob demanda):** somente após validação do PO e pedido explícito de commit, executa commits atômicos em PT (≤ 50 chars) e atualiza o `README.md` quando fechar uma entrega.
+
+2. **Bug ou ajuste pequeno e bem delimitado (`squad-fix`):**
+   - Diagnóstico da causa raiz → plano curto em artefato + aprovação do PO → especialista dono da área implementa com teste de regressão → revisão obrigatória do **`qa`** → entrega ao PO.
+   - Se a correção exigir mudança de contrato, regra de negócio ou tocar várias áreas, interromper e promover para `squad-plan`.
+
+3. **Pergunta analítica, KPIs, dashboard ou ML/IA (`squad-data`):**
+   - `data-analyst` enquadra o problema e define métricas → **aprovação obrigatória das métricas pelo PO** → `data-eng` / `data-scientist` executam → **`qa`** reconcilia os números e valida a qualidade.
+
+4. **Revisão crítica ou check-up de segurança (`squad-review` / `squad-pentest`):**
+   - Especialmente antes de expor novos endpoints, integrações ou automações na internet.
+   - **`squad-review`:** somente leitura, sem editar arquivos, relatório consolidado por severidade (`🔴`/`🟠`/`🟡`/`🔵`).
+   - **`squad-pentest`:** reconhecimento + proposta de escopo → **autorização formal do PO** → ataque controlado apenas no escopo aprovado → triagem → correção pelo autor → reteste (`cybersec` + `qa`).
+
+5. **Higiene de sessão e continuidade:**
+   - Para cada feature grande, abrir uma conversa dedicada (ou usar `/compact` quando a sessão crescer) e manter o plano aprovado salvo em `docs/plans/` como fonte da verdade entre sessões.
+
 ---
 
 ## 7. FORMATO DE SAÍDA DE CADA ETAPA
@@ -152,12 +176,12 @@ Em qualquer modo, os pontos de decisão da seção 3 e as regras de `.agents/rul
 
 Ao iniciar, leia `README.md`, `docker-compose.yaml`, `Caddyfile`, `web/`, `n8n/workflows/*.json`, `scripts/` e `docs/` para confirmar o estado atual.
 
-- **Projeto:** ATA (Assistente de Trabalho Autônomo) — versão de referência `0.13.1` (confirmar sempre em `README.md`).
-- **Objetivo de negócio:** Assistente pessoal web/voz (PWA instalável em `https://ata.arievilo-dev.com.br`) para gestão de tarefas diárias (rotina semanal, Kanban e pendências `STAND-BY`), calendário, briefings diários (com clima Open-Meteo), memória relacional de pessoas e busca inteligente no Obsidian.
-- **Stack de aplicação:** Docker Compose (`docker-compose.yaml`), Caddy (`Caddyfile`), PWA em HTML/CSS/JS + Service Worker (`web/`), orquestração via n8n (`n8n/workflows/*.json` com nós `Code` em JavaScript), Google AI (`gemini-3.5-flash-lite` + `gemini-3.8-flash-lite-tts`), scripts utilitários Python (`scripts/`), Cloudflare Tunnel (profile `internet`) e Ollama (profile `local-llm`).
+- **Projeto:** ATA (Assistente de Trabalho Autônomo) — versão de referência `0.16.0` (confirmar sempre em `README.md`).
+- **Objetivo de negócio:** Assistente pessoal web/voz (PWA instalável em `https://ata.arievilo-dev.com.br`) com Home 60/40 e núcleo HUD estilo J.A.R.V.I.S., comandos instantâneos sem IA (com selo `⚡`), gestão de tarefas diárias (rotina semanal, Kanban estilo Notion com scroll por status e pendências `STAND-BY`), calendário plano estilo Notion, briefings diários (com clima Open-Meteo), memória relacional de pessoas e busca inteligente no Obsidian.
+- **Stack de aplicação:** Docker Compose (`docker-compose.yaml`), Caddy (`Caddyfile` com `CDN-Cache-Control: no-store`), PWA em HTML/CSS/JS + Canvas HUD (`web/jarvis-orb.js`) + Service Worker (`web/`), orquestração via n8n (`n8n/workflows/*.json` com nós `Code` em JavaScript e camada instantânea em `ata-assistente.json`), Google AI (`gemini-3.5-flash-lite` + `gemini-3.8-flash-lite-tts`), scripts utilitários Python (`scripts/`), Cloudflare Tunnel (profile `internet`) e Ollama (profile `local-llm`).
 - **Stack de dados:** Vault do Obsidian (`ata_vault`) estruturado em Markdown + YAML frontmatter (`ATA/Tarefas/rotina.md`, `ATA/Tarefas/calendario.md`, `ATA/Pessoas/*.md`, `ATA/Briefings/*.md`, `ATA/Historico/*.md`) e autenticação local via `config/usuarios-ata.json` (fora do Git).
 - **Restrições e cuidados operacionais:**
   - Seguir estritamente `.agents/rules/development.md` (plano obrigatório em artefato, aprovação prévia, **proibição de comandos Docker mutáveis pelo agente**) e `.agents/rules/git.md` (commits sob demanda, Conventional Commits em PT ≤ 50 chars, classificação SemVer obrigatória).
-  - **PWA / Cloudflare:** ao alterar `web/`, atualizar juntos `CACHE_NAME` e `ASSET_VERSION` em `sw.js` e o `?v=` de `app.js`/`styles.css` no `index.html`.
-  - **n8n:** após alterar `n8n/workflows/*.json`, fornecer ao usuário os comandos exatos de reimportação e lembrar de clicar em **Publish** no n8n.
+  - **PWA / Cloudflare:** ao alterar `web/`, atualizar juntos `CACHE_NAME` e `ASSET_VERSION` em `sw.js` e o `?v=` de `styles.css`/`jarvis-orb.js`/`agenda.js`/`app.js` no `index.html`.
+  - **n8n:** após alterar `n8n/workflows/*.json`, fornecer ao usuário o comando exato `docker exec n8n n8n import:workflow --input=/workflows/<arquivo>.json` e lembrar de clicar em **Publish** no n8n.
   - **Segurança/LGPD:** nunca versionar `.env` nem `config/usuarios-ata.json`; manter n8n e Obsidian restritos à LAN.
