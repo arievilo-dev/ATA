@@ -31,6 +31,18 @@ html, body {
   display: none !important;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .view {
   height: 100dvh;
   display: flex;
@@ -412,10 +424,308 @@ html, body {
 
 .stage-footer {
   position: absolute;
+  left: 1.15rem;
+  right: 1.15rem;
   bottom: 1.15rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+
+.stage-footer > * {
+  pointer-events: auto;
+}
+
+.stage-footer .integration-badge {
+  margin-left: auto;
+}
+
+.stage-footer:has(.server-telemetry.hidden) {
+  justify-content: center;
+}
+
+.stage-footer:has(.server-telemetry.hidden) .integration-badge {
+  margin-left: 0;
+}
+
+.stage-panel.has-stage-content .stage-footer {
+  display: none;
+}
+
+/* TELEMETRIA DO SERVIDOR NO PALCO DA HOME (NOTION DARK + J.A.R.V.I.S. PRATA/PLATINA) */
+.server-telemetry {
+  width: 226px;
+  max-width: min(264px, 100%);
+  padding: 0.52rem 0.68rem;
+  border-radius: 0.65rem;
+  background: rgba(18, 18, 20, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.telemetry-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.42rem;
+  padding-bottom: 0.32rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.telemetry-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  min-width: 0;
+}
+
+.telemetry-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #71717a;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.telemetry-dot.is-normal {
+  background: #4ade80;
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.45);
+}
+
+.telemetry-dot.is-atencao {
+  background: #fbbf24;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.5);
+}
+
+.telemetry-dot.is-critico {
+  background: #f87171;
+  box-shadow: 0 0 7px rgba(248, 113, 113, 0.58);
+}
+
+.telemetry-dot.is-stale {
+  background: #a1a1aa;
+}
+
+.telemetry-dot.is-offline,
+.telemetry-dot.is-loading {
+  background: #71717a;
+}
+
+.telemetry-title {
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(244, 244, 245, 0.88);
+}
+
+.telemetry-meta {
+  font-size: 0.66rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.server-telemetry.is-stale .telemetry-meta {
+  color: #fbbf24;
+}
+
+.telemetry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+  max-height: 192px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+}
+
+.server-telemetry.is-stale .telemetry-list {
+  opacity: 0.62;
+}
+
+.telemetry-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  min-width: 0;
+}
+
+.telemetry-row.has-tooltip {
+  cursor: help;
+}
+
+.telemetry-row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.telemetry-label {
+  font-size: 0.68rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 92px;
+}
+
+.telemetry-val-group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.26rem;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.telemetry-alert-icon {
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.telemetry-value {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.telemetry-sub {
+  font-size: 0.63rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.telemetry-unit-tag {
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  padding: 0.02rem 0.24rem;
+  border-radius: 0.22rem;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  line-height: 1.2;
+}
+
+.telemetry-bar-track {
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.telemetry-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(196, 206, 224, 0.72), rgba(244, 246, 252, 0.92));
+  transition: width 0.35s ease, background-color 0.25s ease;
+}
+
+@keyframes telemetrySkeleton {
+  0%, 100% { opacity: 0.22; }
+  50% { opacity: 0.55; }
+}
+
+.telemetry-bar-fill.is-skeleton {
+  width: 42%;
+  background: rgba(226, 236, 252, 0.36);
+  animation: telemetrySkeleton 1.4s ease-in-out infinite;
+}
+
+.telemetry-row.is-atencao .telemetry-alert-icon,
+.telemetry-row.is-atencao .telemetry-value {
+  color: #fbbf24;
+}
+
+.telemetry-row.is-atencao .telemetry-bar-fill {
+  background: #fbbf24;
+}
+
+.telemetry-row.is-critico .telemetry-alert-icon,
+.telemetry-row.is-critico .telemetry-value {
+  color: #f87171;
+}
+
+.telemetry-row.is-critico .telemetry-bar-fill {
+  background: #f87171;
+}
+
+.telemetry-row.is-disconnected .telemetry-value,
+.server-telemetry.is-offline .telemetry-value,
+.server-telemetry.is-loading .telemetry-value {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.telemetry-empty {
+  font-size: 0.69rem;
+  color: var(--muted);
+  padding: 0.18rem 0;
+}
+
+@media (min-width: 1180px) {
+  .stage-footer {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+    gap: 0.75rem;
+  }
+
+  .stage-footer .server-telemetry {
+    grid-column: 1;
+    justify-self: start;
+    width: 248px;
+  }
+
+  .stage-footer .integration-badge {
+    grid-column: 2;
+    justify-self: center;
+    margin-left: 0;
+  }
+}
+
+@media (min-width: 1320px) {
+  .stage-footer .server-telemetry {
+    width: 258px;
+  }
+}
+
+@media (max-height: 640px) {
+  .stage-footer {
+    bottom: 0.65rem;
+  }
+
+  .server-telemetry {
+    padding: 0.38rem 0.56rem;
+  }
+
+  .telemetry-head {
+    margin-bottom: 0.26rem;
+    padding-bottom: 0.2rem;
+  }
+
+  .telemetry-list {
+    gap: 0.2rem;
+    max-height: 112px;
+  }
+
+  .telemetry-bar-track {
+    display: none;
+  }
 }
 
 .stage-content {
@@ -2349,7 +2659,10 @@ body.is-kanban-dragging .kanban-col {
 
 @media (prefers-reduced-motion: reduce) {
   .rec-dot,
-  .stage-status-pill.is-recording .stage-status-dot {
+  .stage-status-pill.is-recording .stage-status-dot,
+  .telemetry-bar-fill,
+  .telemetry-dot {
     animation: none !important;
+    transition: none !important;
   }
 }

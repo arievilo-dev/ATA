@@ -42,6 +42,7 @@
   const logoutBtn = document.getElementById('logout-btn');
 
   const homeWorkspace = document.getElementById('home-workspace');
+  const stagePanel = document.getElementById('stage-panel');
   const stageDefault = document.getElementById('stage-default');
   const stageContent = document.getElementById('stage-content');
   const stagePill = document.getElementById('stage-pill');
@@ -184,6 +185,15 @@
     sessionStorage.removeItem(CONTEXT_KEY);
     messagesEl.querySelectorAll('.msg').forEach((el) => el.remove());
     if (emptyState) emptyState.classList.remove('hidden');
+  }
+
+  function expireSession() {
+    if (window.AtaAgenda) window.AtaAgenda.reset();
+    if (window.AtaTelemetry) window.AtaTelemetry.stop();
+    saveSession(null);
+    syncUiState();
+    loginError.textContent = 'Sua sessão expirou. Entre novamente.';
+    loginError.classList.remove('hidden');
   }
 
   function syncUiState() {
@@ -411,10 +421,7 @@
       });
 
       if (resp.status === 401) {
-        saveSession(null);
-        syncUiState();
-        loginError.textContent = 'Sua sessão expirou. Entre novamente.';
-        loginError.classList.remove('hidden');
+        expireSession();
         return;
       }
 
@@ -531,6 +538,10 @@
       saveSession({ token: data.token, usuario: data.usuario });
       syncUiState();
       if (window.AtaAgenda) window.AtaAgenda.onTabActivated(activeTab);
+      if (window.AtaTelemetry) {
+        window.AtaTelemetry.setActiveTab(activeTab);
+        window.AtaTelemetry.start();
+      }
     } catch (_) {
       loginError.textContent = 'Não foi possível conectar ao gateway do ATA.';
       loginError.classList.remove('hidden');
@@ -556,6 +567,7 @@
   logoutBtn.addEventListener('click', () => {
     clearConversationUiAndMemory();
     if (window.AtaAgenda) window.AtaAgenda.reset();
+    if (window.AtaTelemetry) window.AtaTelemetry.stop();
     setActiveTab('chat', { historyMode: 'replace' });
     saveSession(null);
     syncUiState();
@@ -720,6 +732,7 @@
     document.title = TAB_TITLES[resolvedTab] || 'ATA — Assistente Autônomo';
 
     if (session && window.AtaAgenda) window.AtaAgenda.onTabActivated(resolvedTab);
+    if (window.AtaTelemetry) window.AtaTelemetry.setActiveTab(resolvedTab);
   }
 
   navTabs.forEach((btn) => {
@@ -741,13 +754,14 @@
   if (window.AtaAgenda) {
     window.AtaAgenda.init({
       getSession: () => session,
-      onUnauthorized: () => {
-        if (window.AtaAgenda) window.AtaAgenda.reset();
-        saveSession(null);
-        syncUiState();
-        loginError.textContent = 'Sua sessão expirou. Entre novamente.';
-        loginError.classList.remove('hidden');
-      },
+      onUnauthorized: expireSession,
+    });
+  }
+
+  if (window.AtaTelemetry) {
+    window.AtaTelemetry.init({
+      getSession: () => session,
+      onUnauthorized: expireSession,
     });
   }
 
@@ -773,16 +787,24 @@
       else stageContent.textContent = String(content || '');
       stageDefault.classList.add('hidden');
       stageContent.classList.remove('hidden');
+      if (stagePanel) stagePanel.classList.add('has-stage-content');
+      if (window.AtaTelemetry) window.AtaTelemetry.setStageContentVisible(true);
     },
     clear() {
       if (!stageContent || !stageDefault) return;
       stageContent.innerHTML = '';
       stageContent.classList.add('hidden');
       stageDefault.classList.remove('hidden');
+      if (stagePanel) stagePanel.classList.remove('has-stage-content');
+      if (window.AtaTelemetry) window.AtaTelemetry.setStageContentVisible(false);
     },
   };
 
   setActiveTab(tabFromPath(window.location.pathname), { historyMode: 'replace' });
   syncUiState();
   syncPresenceState();
+  if (window.AtaTelemetry) {
+    if (session) window.AtaTelemetry.start();
+    else window.AtaTelemetry.stop();
+  }
 })();
