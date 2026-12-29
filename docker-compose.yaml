@@ -60,6 +60,8 @@ services:
       - ATA_CIDADE=${ATA_CIDADE:-Nova Friburgo, RJ; Saquarema, RJ}
       - ATA_LAT=${ATA_LAT:-}
       - ATA_LON=${ATA_LON:-}
+      - ATA_PC_URL=${ATA_PC_URL:-}
+      - ATA_PC_SECRET=${ATA_PC_SECRET:-}
     volumes:
       - n8n_data:/home/node/.n8n
       - ata_vault:/obsidian/ATA # n8n acessa apenas as notas do vault
