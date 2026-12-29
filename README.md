@@ -1,8 +1,8 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.17.2-blue)
+![Versão](https://img.shields.io/badge/versão-0.18.0-blue)
 
-> **Versão atual:** `0.17.2` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.18.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
@@ -79,6 +79,7 @@ docker exec n8n n8n import:workflow --input=/workflows/ata-auth.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-pessoas.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-tarefas.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-briefing.json
+docker exec n8n n8n import:workflow --input=/workflows/ata-pc-acoes.json
 docker exec n8n n8n import:workflow --input=/workflows/ata-assistente.json
 ```
 Depois, abra cada workflow em `http://IP_LOCAL:5678` e clique em **Publish**.
@@ -90,6 +91,7 @@ Depois, abra cada workflow em `http://IP_LOCAL:5678` e clique em **Publish**.
 | `ATA - Briefing Diario (Obsidian + Clima)` | `POST /webhook/ata/briefing` | Gera briefing diário dinâmico (manhã, tarde e noite) com clima local via Open-Meteo, Pontos do Dia, rotina pendente, eventos de hoje/amanhã, pendências críticas e aniversariantes, salvando em `ATA/Briefings/AAAA-MM-DD.md`. |
 | `ATA - Tarefas e Calendario (Obsidian)` | `POST /webhook/ata/tarefas` | API autenticada (`/api/tarefas`) e motor interno de CRUD para `ATA/Tarefas/rotina.md` (rotina semanal + pendências STAND-BY + reset manual) e `ATA/Tarefas/calendario.md` (eventos datados), com prioridades, status e Pontos do Dia. |
 | `ATA - Memoria de Pessoas (Obsidian)` | `POST /webhook/ata/pessoas` | Cria, atualiza (com vínculo bidirecional `[[...]]`) e consulta pessoas em `ATA/Pessoas/*.md`. |
+| `ATA - Ponte de Acoes no PC (Windows)` | `POST /webhook/ata/pc-acoes` | Motor privado (`admin` humano + `X-ATA-Internal-Auth`) que valida anti-SSRF (`100.64.0.0/10`) e assina chamadas HMAC-SHA256 + timestamp + nonce para o receptor Windows via Tailscale. |
 | `ATA - Ler nota do Obsidian` | `POST /webhook/ata` | Busca no vault sem exigir o nome exato: resumo do `Historico/` por período (`data_inicio`/`data_fim`), nota por nome aproximado (`nota`) ou as 3 notas mais relevantes por assunto (`termos`), e responde com Gemini. |
 
 ### Orquestrador main (múltiplas ações)
@@ -118,11 +120,13 @@ Documentação complementar:
 - [docs/frontend/setup-pwa-e-internet.md](docs/frontend/setup-pwa-e-internet.md)
 - [docs/n8n/pessoas-setup.md](docs/n8n/pessoas-setup.md)
 - [docs/n8n/deploy-test-beta.md](docs/n8n/deploy-test-beta.md)
+- [pc-bridge/windows/README.md](pc-bridge/windows/README.md)
 
 ## Histórico de Versões
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.18.0`** | **MVP Ponte Segura ATA ↔ PC Windows 11 via Tailscale**: receptor nativo em PowerShell (`pc-bridge/windows/`) rodando invisível em Sessão Interativa (`conhost.exe --headless`, sem Admin) com bind exclusivo no IP Tailscale (`100.64.0.0/10`), autenticação `HMAC-SHA256` + timestamp (`±30s`) + cache anti-replay (`120s`), rate limit local, Kill Switch (`disabled`), `audit.log` e preparação de `whitelist-sites.json`; novo motor n8n `ata-pc-acoes.json` restrito a `admin` humano + anti-SSRF; comando instantâneo `⚡` (*"ATA, meu PC está online?"*) no orquestrador `ata-assistente.json`; endurecimento do `Caddyfile` com `Content-Security-Policy` estrito e proteção de segredos no `.gitignore`. |
 | **`0.17.2`** | **Núcleo 3D Esfera Neural J.A.R.V.I.S.** no palco desktop (`/home`, ~70% responsivo via `ResizeObserver`) em Canvas 2D puro (prata/platina, 154 filamentos de circuito pré-gerados em 3 sub-cascas sem alocação por quadro, 2 anéis orbitais 3D com oclusão frente/fundo, moldura HUD minimalista, título `ATA` acima do núcleo, rastreamento *look-at* expressivo do mouse, FPS adaptativo, `prefers-reduced-motion` dinâmico e 2D leve coerente no mobile/topbar). |
 | **`0.16.0`** | **Comandos instantâneos sem chamar IA** no orquestrador `ata-assistente.json` (rotina, pontos do dia, mudança rápida de status, pendências `STAND-BY`, calendário, pessoas e utilidades com 0 chamadas ao Gemini), rota rápida com fallback determinístico contra `503/429` no Briefing Diário e selo `⚡` de execução instantânea no chat do PWA. |
 | **`0.15.1`** | Redesign estilo **Notion Dark Mode** nas abas **Tarefas Diárias** (`/tasks`, cards compactos de altura fixa, colunas limitadas à tela com scroll vertical interno por status e criação rápida por coluna) e **Calendário** (`/calendar`, grade plana com cards de prioridade/status, destaque em fundo verde desfocado para `Feito` e riscado translúcido para `Não feito`). |
