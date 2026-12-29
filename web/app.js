@@ -320,7 +320,7 @@
     }
   }
 
-  function appendMessage({ role, text, metaLabel, isError, audioB64, audioMime, hint, audioMissing }) {
+  function appendMessage({ role, text, metaLabel, isError, audioB64, audioMime, hint, audioMissing, isInstant, latencyMs }) {
     if (emptyState) emptyState.classList.add('hidden');
     if (role === 'assistant') text = stripMarkdown(text);
 
@@ -330,9 +330,24 @@
 
     const meta = document.createElement('div');
     meta.className = 'msg-meta';
+    const metaLeft = document.createElement('span');
+    metaLeft.className = 'msg-meta-left';
+
     const labelSpan = document.createElement('span');
     labelSpan.textContent = metaLabel || (role === 'user' ? 'Você' : 'ATA');
-    meta.appendChild(labelSpan);
+    metaLeft.appendChild(labelSpan);
+
+    if (role === 'assistant' && isInstant && !isError) {
+      const badge = document.createElement('span');
+      badge.className = 'instant-badge';
+      badge.textContent = '⚡';
+      badge.title = latencyMs
+        ? `Comando instantâneo executado sem IA (${latencyMs} ms)`
+        : 'Comando instantâneo executado sem chamar IA';
+      metaLeft.appendChild(badge);
+    }
+
+    meta.appendChild(metaLeft);
 
     let speakBtn = null;
     if (role === 'assistant' && !isError && text && audioB64) {
@@ -421,9 +436,11 @@
       }
 
       const domLabel = data.dominio ? `ATA • ${data.dominio.toUpperCase()}` : 'ATA';
+      const isInstant = data.modo_execucao === 'instantaneo';
       const mem = data.memoria;
+      const modoHint = data.modo_execucao ? ` • modo: ${data.modo_execucao}${data.latencia_ms ? ` (${data.latencia_ms}ms)` : ''}` : '';
       const memHint = mem
-        ? `Memória: ${mem.mensagens_recebidas} msgs, pendência: ${mem.pendencia_recebida ? 'sim' : 'não'}${mem.completou_pendencia ? ' (completada)' : ''}, última pessoa: ${mem.usou_ultima_pessoa ? 'usada' : (mem.ultima_pessoa_recebida ? 'sim' : 'não')}`
+        ? `Memória: ${mem.mensagens_recebidas} msgs, pendência: ${mem.pendencia_recebida ? 'sim' : 'não'}${mem.completou_pendencia ? ' (completada)' : ''}, última pessoa: ${mem.usou_ultima_pessoa ? 'usada' : (mem.ultima_pessoa_recebida ? 'sim' : 'não')}${modoHint}`
         : 'Memória: o servidor não informou (workflow antigo publicado?)';
       if (window.console && console.debug) console.debug('[ATA]', memHint);
       const vozPedida = prefs.autoTts;
@@ -435,6 +452,8 @@
         audioMime: data.audio_resposta_mime,
         hint: memHint,
         audioMissing: vozPedida && !data.audio_resposta_base64,
+        isInstant,
+        latencyMs: data.latencia_ms || null,
       });
 
       // O servidor devolve o contexto atualizado: pendência some quando a ação é concluída
@@ -450,7 +469,12 @@
         chatHistory.push({ role: 'user', text: textoUsuarioFinal });
       }
       if (data.resposta) {
-        chatHistory.push({ role: 'assistant', text: stripMarkdown(data.resposta), dominio: data.dominio || '' });
+        chatHistory.push({
+          role: 'assistant',
+          text: stripMarkdown(data.resposta),
+          dominio: data.dominio || '',
+          modo: data.modo_execucao || '',
+        });
       }
       saveHistory();
 
@@ -731,7 +755,12 @@
   if (session && chatHistory.length > 0) {
     for (const item of chatHistory) {
       const domLabel = item.role === 'assistant' && item.dominio ? `ATA • ${String(item.dominio).toUpperCase()}` : undefined;
-      appendMessage({ role: item.role, text: item.text, metaLabel: domLabel });
+      appendMessage({
+        role: item.role,
+        text: item.text,
+        metaLabel: domLabel,
+        isInstant: item.role === 'assistant' && item.modo === 'instantaneo',
+      });
     }
   }
 

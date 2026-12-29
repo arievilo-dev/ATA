@@ -602,6 +602,26 @@ html, body {
   margin-bottom: 0.35rem;
 }
 
+.msg-meta-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.instant-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.05rem 0.32rem;
+  border-radius: 0.3rem;
+  background: rgba(250, 204, 21, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.25);
+  color: #fde047;
+  font-size: 0.66rem;
+  line-height: 1.1;
+  cursor: help;
+}
+
 .speak-again-btn {
   background: transparent;
   border: none;
