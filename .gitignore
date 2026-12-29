@@ -6,3 +6,4 @@ config/usuarios-ata.json
 node_modules
 internal
 bugs_and_issues
+docs/plans
