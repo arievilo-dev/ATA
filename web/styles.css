@@ -194,9 +194,11 @@ html, body {
 }
 
 .jarvis-canvas-lg {
-  width: 320px;
-  height: 320px;
+  width: 360px;
+  height: 360px;
   max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1 / 1;
 }
 
 .jarvis-canvas-mobile {
@@ -299,8 +301,9 @@ html, body {
   justify-content: center;
   min-width: 0;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
-  padding: 2.25rem;
+  padding: 1.25rem 1.5rem 3.5rem;
   background: var(--bg);
 }
 
@@ -311,26 +314,43 @@ html, body {
   pointer-events: none;
   background-image: radial-gradient(rgba(255, 255, 255, 0.075) 1px, transparent 1px);
   background-size: 24px 24px;
-  -webkit-mask-image: radial-gradient(ellipse 68% 60% at 50% 48%, #000 18%, transparent 78%);
-  mask-image: radial-gradient(ellipse 68% 60% at 50% 48%, #000 18%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 72% at 50% 48%, #000 18%, transparent 80%);
+  mask-image: radial-gradient(ellipse 78% 72% at 50% 48%, #000 18%, transparent 80%);
   opacity: 0.85;
 }
 
 .stage-default {
   position: relative;
   z-index: 1;
-  margin: auto;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  gap: 0.85rem;
+}
+
+.stage-brand {
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.36em;
+  padding-left: 0.36em;
+  color: rgba(244, 246, 252, 0.88);
+  text-shadow: 0 0 18px rgba(210, 220, 240, 0.32);
+  line-height: 1.2;
+  flex-shrink: 0;
+  user-select: none;
 }
 
 .stage-orb-wrap {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 0 1 auto;
+  max-width: 100%;
+  max-height: calc(100% - 4.85rem);
 }
 
 .stage-status-pill {

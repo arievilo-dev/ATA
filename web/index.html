@@ -11,7 +11,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icon.svg" />
-  <link rel="stylesheet" href="/styles.css?v=0.16.0" />
+  <link rel="stylesheet" href="/styles.css?v=0.17.2" />
 </head>
 <body>
   <!-- TELA DE LOGIN -->
@@ -101,10 +101,11 @@
     <div id="home-workspace" class="home-workspace">
       <aside id="stage-panel" class="stage-panel" aria-label="Espaço de visualização do ATA">
         <div id="stage-default" class="stage-default">
+          <div class="stage-brand" aria-hidden="true">ATA</div>
           <div class="stage-orb-wrap">
-            <canvas id="jarvis-core" class="jarvis-canvas jarvis-canvas-lg" width="320" height="320" data-jarvis-orb aria-hidden="true"></canvas>
+            <canvas id="jarvis-core" class="jarvis-canvas jarvis-canvas-lg" width="360" height="360" data-jarvis-orb data-jarvis-mode="3d" aria-hidden="true"></canvas>
           </div>
-          <div class="stage-status-pill" id="stage-pill">
+          <div class="stage-status-pill" id="stage-pill" role="status" aria-live="polite" aria-atomic="true">
             <span class="stage-status-dot" aria-hidden="true"></span>
             <span id="stage-status">Pronto</span>
           </div>
@@ -415,8 +416,8 @@
     </div>
   </div>
 
-  <script src="/jarvis-orb.js?v=0.16.0"></script>
-  <script src="/agenda.js?v=0.16.0"></script>
-  <script src="/app.js?v=0.16.0"></script>
+  <script src="/jarvis-orb.js?v=0.17.2"></script>
+  <script src="/agenda.js?v=0.17.2"></script>
+  <script src="/app.js?v=0.17.2"></script>
 </body>
 </html>

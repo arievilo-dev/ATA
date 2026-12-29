@@ -1,6 +1,6 @@
-const CACHE_NAME = 'ata-pwa-v0.16.0';
+const CACHE_NAME = 'ata-pwa-v0.17.2';
 // Mantenha o ?v= igual ao do index.html (Cloudflare guarda .js/.css por URL)
-const ASSET_VERSION = '0.16.0';
+const ASSET_VERSION = '0.17.2';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
