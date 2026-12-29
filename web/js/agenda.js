@@ -197,9 +197,17 @@
   }
 
   let pendingReload = false;
+  let pendenciasEpoch = 0;
+  let activeReorderRequestId = 0;
+  let reorderRequestSeq = 0;
+  let draggedItemId = null;
+  let draggedPendenciaId = null;
+  let lastConfirmedOrder = [];
+  let isReordering = false;
+  let reorderQueued = false;
 
   async function fetchAll(force = false) {
-    if (state.loading) {
+    if (state.loading || isReordering) {
       if (force || state.dirty) pendingReload = true;
       return;
     }
@@ -209,12 +217,20 @@
     }
     state.loading = true;
     pendingReload = false;
+    const epoch = pendenciasEpoch;
     clearFeedback();
     if (!state.loaded && el.tarefasSubtitle) {
       el.tarefasSubtitle.textContent = 'Carregando dados do Obsidian...';
     }
     try {
       const data = await apiTarefas({ acao: 'listar', tipo: 'todos' });
+      if (epoch !== pendenciasEpoch) {
+        return;
+      }
+      if (isReordering) {
+        pendingReload = true;
+        return;
+      }
       if (!data.ok) {
         showFeedback(data.erro || 'Não foi possível carregar as tarefas.', true);
         return;
@@ -233,15 +249,20 @@
       }
       state.rotina = Array.isArray(data.rotina) ? data.rotina : [];
       state.pendencias = Array.isArray(data.pendencias) ? data.pendencias : [];
+      lastConfirmedOrder = state.pendencias.map((p) => p.id);
+      pendenciasEpoch++;
       state.eventos = Array.isArray(data.eventos) ? data.eventos : [];
       state.loaded = true;
       if (!pendingReload) state.dirty = false;
       renderCurrent();
     } catch (_) {
+      if (epoch !== pendenciasEpoch) {
+        return;
+      }
       showFeedback('Falha de conexão ao buscar tarefas e calendário.', true);
     } finally {
       state.loading = false;
-      if (pendingReload) {
+      if (pendingReload && !isReordering) {
         pendingReload = false;
         state.dirty = true;
         fetchAll(true);
@@ -254,7 +275,174 @@
     else if (state.activeTab === 'calendario') renderCalendario();
   }
 
-  let draggedItemId = null;
+  function sameIdOrder(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] !== b[i]) return false;
+    }
+    return true;
+  }
+
+  function clearPendenciaDropIndicators() {
+    if (!el.pendenciasList) return;
+    el.pendenciasList.querySelectorAll('.task-card.is-drop-before, .task-card.is-drop-after').forEach((c) => {
+      c.classList.remove('is-drop-before', 'is-drop-after');
+    });
+  }
+
+  function restorePendenciasOrder() {
+    if (!lastConfirmedOrder.length) return;
+    const byId = new Map(state.pendencias.map((p) => [p.id, p]));
+    const restored = [];
+    for (const id of lastConfirmedOrder) {
+      if (byId.has(id)) {
+        restored.push(byId.get(id));
+        byId.delete(id);
+      }
+    }
+    for (const restante of byId.values()) {
+      restored.push(restante);
+    }
+    state.pendencias = restored;
+  }
+
+  function restorePendenciaFocus(focusId, focusRole) {
+    if (!focusId || !el.pendenciasList) return;
+    const card = Array.from(el.pendenciasList.querySelectorAll('.task-card[data-pendencia-id]'))
+      .find((c) => c.dataset.pendenciaId === focusId);
+    if (!card) return;
+    let target = null;
+    if (focusRole === 'handle') {
+      target = card.querySelector('.drag-handle:not([aria-disabled="true"])');
+    } else if (focusRole === 'up') {
+      target = card.querySelector('.reorder-btn[data-dir="up"]:not(:disabled)')
+        || card.querySelector('.reorder-btn[data-dir="down"]:not(:disabled)')
+        || card.querySelector('.drag-handle:not([aria-disabled="true"])');
+    } else if (focusRole === 'down') {
+      target = card.querySelector('.reorder-btn[data-dir="down"]:not(:disabled)')
+        || card.querySelector('.reorder-btn[data-dir="up"]:not(:disabled)')
+        || card.querySelector('.drag-handle:not([aria-disabled="true"])');
+    }
+    if (target) target.focus();
+  }
+
+  async function persistPendenciasOrder() {
+    if (isReordering) {
+      reorderQueued = true;
+      return;
+    }
+    const ids = state.pendencias.map((p) => p.id).filter(Boolean);
+    if (!ids.length) return;
+
+    isReordering = true;
+    reorderQueued = false;
+    const epoch = pendenciasEpoch;
+    const requestId = ++reorderRequestSeq;
+    activeReorderRequestId = requestId;
+    let stale = false;
+    try {
+      const res = await apiTarefas({ acao: 'reordenar_pendencias', ids });
+      if (epoch !== pendenciasEpoch || !state.loaded) {
+        stale = true;
+        return;
+      }
+      if (!res.ok) {
+        reorderQueued = false;
+        restorePendenciasOrder();
+        renderCurrent();
+        showFeedback(res.erro || 'Erro ao salvar ordem das pendências.', true);
+        return;
+      }
+      const serverPendencias = Array.isArray(res.pendencias) ? res.pendencias : null;
+      lastConfirmedOrder = serverPendencias ? serverPendencias.map((p) => p.id) : ids.slice();
+      if (!reorderQueued && serverPendencias) {
+        const currentIds = state.pendencias.map((p) => p.id);
+        if (!sameIdOrder(currentIds, lastConfirmedOrder)) {
+          state.pendencias = serverPendencias;
+          renderCurrent();
+        }
+      }
+    } catch (_) {
+      if (epoch !== pendenciasEpoch || !state.loaded) {
+        stale = true;
+        return;
+      }
+      reorderQueued = false;
+      restorePendenciasOrder();
+      renderCurrent();
+      showFeedback('Erro ao salvar ordem das pendências.', true);
+    } finally {
+      if (activeReorderRequestId === requestId) {
+        activeReorderRequestId = 0;
+        isReordering = false;
+      }
+      if (!stale && epoch === pendenciasEpoch && state.loaded) {
+        if (reorderQueued) {
+          reorderQueued = false;
+          const currentIds = state.pendencias.map((p) => p.id);
+          if (!sameIdOrder(currentIds, lastConfirmedOrder)) {
+            persistPendenciasOrder();
+            return;
+          }
+        }
+        if (pendingReload) {
+          pendingReload = false;
+          state.dirty = true;
+          fetchAll(true);
+        }
+      }
+    }
+  }
+
+  function movePendenciaByIndex(fromIdx, toIdx, { focusId = null, focusRole = null } = {}) {
+    const total = state.pendencias.length;
+    if (fromIdx < 0 || fromIdx >= total || toIdx < 0 || toIdx >= total || fromIdx === toIdx) {
+      return false;
+    }
+    const next = state.pendencias.slice();
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    state.pendencias = next;
+    renderCurrent();
+    if (focusId && focusRole) {
+      restorePendenciaFocus(focusId, focusRole);
+    }
+    persistPendenciasOrder();
+    return true;
+  }
+
+  function movePendenciaById(sourceId, targetId, position) {
+    if (!sourceId || !targetId || sourceId === targetId) return false;
+    const fromIdx = state.pendencias.findIndex((p) => p.id === sourceId);
+    const targetIdx = state.pendencias.findIndex((p) => p.id === targetId);
+    if (fromIdx === -1 || targetIdx === -1) return false;
+    let insertIdx = position === 'after' ? targetIdx + 1 : targetIdx;
+    if (fromIdx < insertIdx) insertIdx -= 1;
+    return movePendenciaByIndex(fromIdx, insertIdx);
+  }
+
+  function createGripSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 12 18');
+    svg.setAttribute('width', '12');
+    svg.setAttribute('height', '18');
+    svg.setAttribute('fill', 'currentColor');
+    svg.setAttribute('aria-hidden', 'true');
+    const coords = [
+      [3.5, 4], [8.5, 4],
+      [3.5, 9], [8.5, 9],
+      [3.5, 14], [8.5, 14],
+    ];
+    for (const [cx, cy] of coords) {
+      const dot = document.createElementNS(ns, 'circle');
+      dot.setAttribute('cx', String(cx));
+      dot.setAttribute('cy', String(cy));
+      dot.setAttribute('r', '1.35');
+      svg.appendChild(dot);
+    }
+    return svg;
+  }
 
   async function updateItemStatus(item, novoStatus) {
     if (!item || item.status === novoStatus) return;
@@ -271,11 +459,132 @@
   }
 
   // ===== CRIAÇÃO DE CARD REUTILIZÁVEL =====
-  function buildItemCard(item, { compact = false, showDays = false, showDate = false } = {}) {
+  function buildItemCard(item, { compact = false, showDays = false, showDate = false, reorderable = false, index = -1, total = 0 } = {}) {
     const card = document.createElement('div');
     const isCalEvent = item.tipo === 'evento';
     const doneFlag = isCalEvent ? '' : (isDoneStatus(item.status) ? ' is-done' : '');
-    card.className = `task-card ${statusClass(item.status)}${doneFlag}`;
+    card.className = `task-card ${statusClass(item.status)}${doneFlag}${reorderable ? ' is-reorderable' : ''}`;
+
+    if (reorderable) {
+      const canReorder = total > 1;
+      card.dataset.pendenciaId = item.id;
+      card.draggable = canReorder;
+
+      let dragPointerTarget = null;
+      card.addEventListener('pointerdown', (e) => {
+        dragPointerTarget = e.target;
+      });
+      card.addEventListener('pointerup', () => {
+        dragPointerTarget = null;
+      });
+      card.addEventListener('pointercancel', () => {
+        dragPointerTarget = null;
+      });
+
+      card.addEventListener('dragstart', (e) => {
+        if (!canReorder) {
+          e.preventDefault();
+          return;
+        }
+        const origin = dragPointerTarget || e.target;
+        const originEl = origin && origin.nodeType === 1 ? origin : origin?.parentElement;
+        const interactive = originEl && originEl.closest
+          ? originEl.closest('select, input, textarea, a, button')
+          : null;
+        if (interactive) {
+          e.preventDefault();
+          return;
+        }
+        draggedPendenciaId = item.id;
+        draggedItemId = null;
+        document.body.classList.add('is-pendencia-dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('application/x-ata-pendencia', item.id);
+          e.dataTransfer.setData('text/plain', item.id);
+        }
+        requestAnimationFrame(() => card.classList.add('is-dragging'));
+      });
+
+      card.addEventListener('dragend', () => {
+        dragPointerTarget = null;
+        draggedPendenciaId = null;
+        document.body.classList.remove('is-pendencia-dragging');
+        card.classList.remove('is-dragging');
+        clearPendenciaDropIndicators();
+      });
+
+      card.addEventListener('dragover', (e) => {
+        if (!draggedPendenciaId) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        if (draggedPendenciaId === item.id) {
+          clearPendenciaDropIndicators();
+          return;
+        }
+        const rect = card.getBoundingClientRect();
+        const pos = (e.clientY - rect.top) < (rect.height / 2) ? 'before' : 'after';
+        clearPendenciaDropIndicators();
+        card.classList.add(pos === 'before' ? 'is-drop-before' : 'is-drop-after');
+      });
+
+      card.addEventListener('dragleave', (e) => {
+        if (!draggedPendenciaId) return;
+        if (!card.contains(e.relatedTarget)) {
+          card.classList.remove('is-drop-before', 'is-drop-after');
+        }
+      });
+
+      card.addEventListener('drop', (e) => {
+        if (!draggedPendenciaId) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const sourceId = draggedPendenciaId;
+        const rect = card.getBoundingClientRect();
+        const pos = (e.clientY - rect.top) < (rect.height / 2) ? 'before' : 'after';
+        draggedPendenciaId = null;
+        document.body.classList.remove('is-pendencia-dragging');
+        clearPendenciaDropIndicators();
+        if (sourceId && sourceId !== item.id) {
+          movePendenciaById(sourceId, item.id, pos);
+        }
+      });
+
+      const handle = document.createElement('span');
+      handle.className = 'drag-handle';
+      handle.setAttribute('role', 'button');
+      handle.tabIndex = canReorder ? 0 : -1;
+      if (!canReorder) handle.setAttribute('aria-disabled', 'true');
+      handle.title = canReorder
+        ? 'Arrastar para reordenar (ou use Alt+↑ / Alt+↓)'
+        : 'Adicione mais pendências para reordenar';
+      handle.setAttribute(
+        'aria-label',
+        `Reordenar ${item.titulo} (posição ${index + 1} de ${total}). Arraste ou use Alt+Seta para cima ou Alt+Seta para baixo`
+      );
+      handle.appendChild(createGripSvg());
+      handle.addEventListener('keydown', (e) => {
+        if (!canReorder || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (index > 0) {
+            movePendenciaByIndex(index, index - 1, { focusId: item.id, focusRole: 'handle' });
+            showFeedback(`"${item.titulo}" movida para a posição ${index} de ${total}.`);
+          } else {
+            showFeedback(`"${item.titulo}" já está no topo da lista.`);
+          }
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (index < total - 1) {
+            movePendenciaByIndex(index, index + 1, { focusId: item.id, focusRole: 'handle' });
+            showFeedback(`"${item.titulo}" movida para a posição ${index + 2} de ${total}.`);
+          } else {
+            showFeedback(`"${item.titulo}" já está no final da lista.`);
+          }
+        }
+      });
+      card.appendChild(handle);
+    }
 
     const main = document.createElement('div');
     main.className = 'task-main';
@@ -328,6 +637,39 @@
     const actions = document.createElement('div');
     actions.className = 'task-actions';
 
+    if (reorderable && total > 1) {
+      const reorderBtns = document.createElement('div');
+      reorderBtns.className = 'pendencia-reorder-btns';
+
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'mini-btn reorder-btn';
+      upBtn.dataset.dir = 'up';
+      upBtn.textContent = '↑';
+      upBtn.title = 'Mover para cima';
+      upBtn.setAttribute('aria-label', `Mover ${item.titulo} para cima`);
+      upBtn.disabled = index <= 0;
+      upBtn.addEventListener('click', () => {
+        movePendenciaByIndex(index, index - 1, { focusId: item.id, focusRole: 'up' });
+      });
+      reorderBtns.appendChild(upBtn);
+
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.className = 'mini-btn reorder-btn';
+      downBtn.dataset.dir = 'down';
+      downBtn.textContent = '↓';
+      downBtn.title = 'Mover para baixo';
+      downBtn.setAttribute('aria-label', `Mover ${item.titulo} para baixo`);
+      downBtn.disabled = index >= total - 1;
+      downBtn.addEventListener('click', () => {
+        movePendenciaByIndex(index, index + 1, { focusId: item.id, focusRole: 'down' });
+      });
+      reorderBtns.appendChild(downBtn);
+
+      actions.appendChild(reorderBtns);
+    }
+
     const sel = document.createElement('select');
     sel.className = `status-select ${statusClass(item.status)}`;
     sel.setAttribute('aria-label', `Status de ${item.titulo}`);
@@ -377,6 +719,7 @@
         return;
       }
       draggedItemId = item.id;
+      draggedPendenciaId = null;
       document.body.classList.add('is-kanban-dragging');
       if (e.dataTransfer) {
         e.dataTransfer.effectAllowed = 'move';
@@ -566,24 +909,28 @@
         col.dataset.status = st;
 
         col.addEventListener('dragover', (e) => {
+          if (!draggedItemId) return;
           e.preventDefault();
           if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
           col.classList.add('is-drag-over');
         });
         col.addEventListener('dragenter', (e) => {
+          if (!draggedItemId) return;
           e.preventDefault();
           col.classList.add('is-drag-over');
         });
         col.addEventListener('dragleave', (e) => {
+          if (!draggedItemId) return;
           if (!col.contains(e.relatedTarget)) {
             col.classList.remove('is-drag-over');
           }
         });
         col.addEventListener('drop', (e) => {
+          if (!draggedItemId) return;
           e.preventDefault();
           col.classList.remove('is-drag-over');
           document.body.classList.remove('is-kanban-dragging');
-          const id = draggedItemId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+          const id = draggedItemId;
           draggedItemId = null;
           if (!id) return;
           const item = state.rotina.find((x) => x.id === id);
@@ -636,8 +983,8 @@
       }
     }
 
-    // Pendências (STAND-BY) ordenadas por prioridade
-    const listaPen = ordenarPorPrioridade(state.pendencias);
+    // Pendências (STAND-BY) na ordem exata definida pelo usuário (sem ordenação automática)
+    const listaPen = state.pendencias;
 
     el.pendenciasList.innerHTML = '';
     if (!listaPen.length) {
@@ -646,9 +993,11 @@
       empty.textContent = 'Nenhuma pendência cadastrada.';
       el.pendenciasList.appendChild(empty);
     } else {
-      for (const p of listaPen) {
-        el.pendenciasList.appendChild(buildItemCard(p));
-      }
+      listaPen.forEach((p, idx) => {
+        el.pendenciasList.appendChild(
+          buildItemCard(p, { reorderable: true, index: idx, total: listaPen.length })
+        );
+      });
     }
   }
 
@@ -971,6 +1320,45 @@
     el.btnNovoEvento.addEventListener('click', () => openModalCreate('evento', { data: state.calSelectedDate }));
     el.btnEventoNoDia.addEventListener('click', () => openModalCreate('evento', { data: state.calSelectedDate }));
 
+    if (el.pendenciasList) {
+      el.pendenciasList.addEventListener('dragover', (e) => {
+        if (!draggedPendenciaId || e.target !== el.pendenciasList) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        const cards = el.pendenciasList.querySelectorAll('.task-card[data-pendencia-id]');
+        if (!cards.length) return;
+        const firstCard = cards[0];
+        const lastCard = cards[cards.length - 1];
+        const firstRect = firstCard.getBoundingClientRect();
+        clearPendenciaDropIndicators();
+        if (e.clientY <= firstRect.top) {
+          if (firstCard.dataset.pendenciaId !== draggedPendenciaId) {
+            firstCard.classList.add('is-drop-before');
+          }
+        } else if (lastCard.dataset.pendenciaId !== draggedPendenciaId) {
+          lastCard.classList.add('is-drop-after');
+        }
+      });
+
+      el.pendenciasList.addEventListener('drop', (e) => {
+        if (!draggedPendenciaId || e.target !== el.pendenciasList) return;
+        e.preventDefault();
+        const sourceId = draggedPendenciaId;
+        draggedPendenciaId = null;
+        document.body.classList.remove('is-pendencia-dragging');
+        clearPendenciaDropIndicators();
+        if (!state.pendencias.length) return;
+        const cards = el.pendenciasList.querySelectorAll('.task-card[data-pendencia-id]');
+        if (!cards.length) return;
+        const firstRect = cards[0].getBoundingClientRect();
+        if (e.clientY <= firstRect.top) {
+          movePendenciaById(sourceId, state.pendencias[0].id, 'before');
+        } else {
+          movePendenciaById(sourceId, state.pendencias[state.pendencias.length - 1].id, 'after');
+        }
+      });
+    }
+
     el.btnResetRotina.addEventListener('click', async () => {
       const isTodas = state.selectedDay === 'TODAS';
       const msg = isTodas
@@ -1165,7 +1553,14 @@
       }
     },
     reset() {
+      pendenciasEpoch++;
+      activeReorderRequestId = 0;
       pendingReload = false;
+      draggedItemId = null;
+      draggedPendenciaId = null;
+      lastConfirmedOrder = [];
+      isReordering = false;
+      reorderQueued = false;
       state.loaded = false;
       state.dirty = true;
       state.rotina = [];

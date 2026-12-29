@@ -1,14 +1,14 @@
-const CACHE_NAME = 'ata-pwa-v0.19.0';
+const CACHE_NAME = 'ata-pwa-v0.20.1';
 // Mantenha o ?v= igual ao do index.html (Cloudflare guarda .js/.css por URL)
-const ASSET_VERSION = '0.19.0';
+const ASSET_VERSION = '0.20.1';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
-  `/styles.css?v=${ASSET_VERSION}`,
-  `/jarvis-orb.js?v=${ASSET_VERSION}`,
-  `/agenda.js?v=${ASSET_VERSION}`,
-  `/telemetry.js?v=${ASSET_VERSION}`,
-  `/app.js?v=${ASSET_VERSION}`,
+  `/css/styles.css?v=${ASSET_VERSION}`,
+  `/js/jarvis-orb.js?v=${ASSET_VERSION}`,
+  `/js/agenda.js?v=${ASSET_VERSION}`,
+  `/js/telemetry.js?v=${ASSET_VERSION}`,
+  `/js/app.js?v=${ASSET_VERSION}`,
   '/manifest.webmanifest',
   '/icon.svg',
 ];

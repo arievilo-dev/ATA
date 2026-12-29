@@ -1471,6 +1471,118 @@ html, body {
   color: var(--muted);
 }
 
+.task-card.is-reorderable {
+  position: relative;
+  padding-left: 0.2rem;
+}
+
+.task-card.is-reorderable.is-dragging {
+  opacity: 0.42;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.task-card.is-drop-before::before,
+.task-card.is-drop-after::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(228, 228, 231, 0.92);
+  box-shadow: 0 0 8px rgba(228, 228, 231, 0.38);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.task-card.is-drop-before::before {
+  top: -1px;
+}
+
+.task-card.is-drop-after::after {
+  bottom: -1px;
+}
+
+body.is-pendencia-dragging .task-card.is-reorderable {
+  user-select: none;
+}
+
+.drag-handle {
+  width: 24px;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 0.32rem;
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.55;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: grab;
+  transition: opacity 0.12s, color 0.12s, background 0.12s;
+}
+
+.task-card.is-reorderable:hover .drag-handle,
+.task-card.is-reorderable:focus-within .drag-handle {
+  opacity: 0.85;
+}
+
+.drag-handle:hover {
+  opacity: 1;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.drag-handle:focus-visible {
+  opacity: 1;
+  color: var(--text);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.drag-handle[aria-disabled="true"] {
+  opacity: 0.18;
+  cursor: default;
+  pointer-events: none;
+}
+
+.pendencia-reorder-btns {
+  display: none;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.reorder-btn {
+  min-width: 28px;
+  padding: 0.24rem 0.42rem;
+  font-size: 0.78rem;
+  line-height: 1.1;
+  font-weight: 600;
+}
+
+.reorder-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.reorder-btn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.reorder-btn:disabled:hover {
+  color: var(--muted);
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
 .task-main {
   flex: 1;
   min-width: 0;
@@ -2484,6 +2596,15 @@ body.is-kanban-dragging .kanban-col {
   }
 }
 
+@media (pointer: coarse), (max-width: 768px) {
+  .task-card.is-reorderable .drag-handle {
+    display: none;
+  }
+  .pendencia-reorder-btns {
+    display: inline-flex;
+  }
+}
+
 @media (max-width: 768px) {
   .kanban-card {
     height: auto;
@@ -2560,7 +2681,8 @@ body.is-kanban-dragging .kanban-col {
     order: 3;
     flex-basis: 100%;
   }
-  .task-card {
+  .task-card,
+  .task-card.is-reorderable {
     flex-direction: column;
     align-items: stretch;
     padding: 0.65rem 0.3rem;
@@ -2580,6 +2702,11 @@ body.is-kanban-dragging .kanban-col {
   .mini-btn {
     padding: 0.36rem 0.6rem;
     font-size: 0.76rem;
+  }
+  .reorder-btn {
+    min-width: 34px;
+    padding: 0.36rem 0.5rem;
+    font-size: 0.84rem;
   }
   .cal-weekdays {
     font-size: 0.68rem;
@@ -2661,7 +2788,8 @@ body.is-kanban-dragging .kanban-col {
   .rec-dot,
   .stage-status-pill.is-recording .stage-status-dot,
   .telemetry-bar-fill,
-  .telemetry-dot {
+  .telemetry-dot,
+  .drag-handle {
     animation: none !important;
     transition: none !important;
   }
