@@ -1,8 +1,8 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.16.0-blue)
+![Versão](https://img.shields.io/badge/versão-0.17.2-blue)
 
-> **Versão atual:** `0.16.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.17.2` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
@@ -123,6 +123,7 @@ Documentação complementar:
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.17.2`** | **Núcleo 3D Esfera Neural J.A.R.V.I.S.** no palco desktop (`/home`, ~70% responsivo via `ResizeObserver`) em Canvas 2D puro (prata/platina, 154 filamentos de circuito pré-gerados em 3 sub-cascas sem alocação por quadro, 2 anéis orbitais 3D com oclusão frente/fundo, moldura HUD minimalista, título `ATA` acima do núcleo, rastreamento *look-at* expressivo do mouse, FPS adaptativo, `prefers-reduced-motion` dinâmico e 2D leve coerente no mobile/topbar). |
 | **`0.16.0`** | **Comandos instantâneos sem chamar IA** no orquestrador `ata-assistente.json` (rotina, pontos do dia, mudança rápida de status, pendências `STAND-BY`, calendário, pessoas e utilidades com 0 chamadas ao Gemini), rota rápida com fallback determinístico contra `503/429` no Briefing Diário e selo `⚡` de execução instantânea no chat do PWA. |
 | **`0.15.1`** | Redesign estilo **Notion Dark Mode** nas abas **Tarefas Diárias** (`/tasks`, cards compactos de altura fixa, colunas limitadas à tela com scroll vertical interno por status e criação rápida por coluna) e **Calendário** (`/calendar`, grade plana com cards de prioridade/status, destaque em fundo verde desfocado para `Feito` e riscado translúcido para `Não feito`). |
 | **`0.14.2`** | Redesign da **Home (`/home`)** com topbar unificada, layout desktop **60/40** (palco visual à esquerda com núcleo **HUD tecnológico estilo J.A.R.V.I.S.** com `ATA` ao centro, engrenagens contra-rotativas, conexões de circuito e equalizador reativo em `<canvas>` HiDPI + chat à direita com atalhos rápidos) e proteção `CDN-Cache-Control: no-store` no Caddy. |
