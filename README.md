@@ -1,8 +1,8 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.18.0-blue)
+![Versão](https://img.shields.io/badge/versão-0.19.0-blue)
 
-> **Versão atual:** `0.18.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.19.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
@@ -126,6 +126,7 @@ Documentação complementar:
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.19.0`** | **HUD de Telemetria do Servidor no Palco da Home**: painel minimalista no canto inferior esquerdo dos 60% desktop (`/home`) exibindo CPU, RAM, Disco `/`, HD secundário `DRIVE_REDE` (extensível via `METRICS_EXTRA_DISKS`), Temperatura (`k10temp Tctl` com barra/tooltip até 70 °C) e Uptime em tempo real (polling 5s com pausa automática fora de `/home`, em aba oculta ou no mobile); novo micro-serviço ultraleve `ata-metrics` (`python:3.12-alpine`, stdlib pura, ~15 MiB RAM, `read_only`, `user: 65534:65534`, `cap_drop: ALL`, sem portas no host) atrás do Caddy em `GET /api/sistema` restrito a `admin` humano (`Bearer ata1.*`, `no-store`, `Semaphore(16)` e sanitização CWE-200). |
 | **`0.18.0`** | **MVP Ponte Segura ATA ↔ PC Windows 11 via Tailscale**: receptor nativo em PowerShell (`pc-bridge/windows/`) rodando invisível em Sessão Interativa (`conhost.exe --headless`, sem Admin) com bind exclusivo no IP Tailscale (`100.64.0.0/10`), autenticação `HMAC-SHA256` + timestamp (`±30s`) + cache anti-replay (`120s`), rate limit local, Kill Switch (`disabled`), `audit.log` e preparação de `whitelist-sites.json`; novo motor n8n `ata-pc-acoes.json` restrito a `admin` humano + anti-SSRF; comando instantâneo `⚡` (*"ATA, meu PC está online?"*) no orquestrador `ata-assistente.json`; endurecimento do `Caddyfile` com `Content-Security-Policy` estrito e proteção de segredos no `.gitignore`. |
 | **`0.17.2`** | **Núcleo 3D Esfera Neural J.A.R.V.I.S.** no palco desktop (`/home`, ~70% responsivo via `ResizeObserver`) em Canvas 2D puro (prata/platina, 154 filamentos de circuito pré-gerados em 3 sub-cascas sem alocação por quadro, 2 anéis orbitais 3D com oclusão frente/fundo, moldura HUD minimalista, título `ATA` acima do núcleo, rastreamento *look-at* expressivo do mouse, FPS adaptativo, `prefers-reduced-motion` dinâmico e 2D leve coerente no mobile/topbar). |
 | **`0.16.0`** | **Comandos instantâneos sem chamar IA** no orquestrador `ata-assistente.json` (rotina, pontos do dia, mudança rápida de status, pendências `STAND-BY`, calendário, pessoas e utilidades com 0 chamadas ao Gemini), rota rápida com fallback determinístico contra `503/429` no Briefing Diário e selo `⚡` de execução instantânea no chat do PWA. |
