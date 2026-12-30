@@ -177,6 +177,37 @@ function Test-TailscaleIpv4 {
     return ($o1 -eq 100 -and $o2 -ge 64 -and $o2 -le 127)
 }
 
+function Test-LocalBindIpAvailable {
+    param([string]$Ip)
+    if ([string]::IsNullOrWhiteSpace($Ip)) { return $false }
+    $target = $Ip.Trim()
+    try {
+        $nics = [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()
+        foreach ($nic in $nics) {
+            if ($nic.OperationalStatus -ne [System.Net.NetworkInformation.OperationalStatus]::Up) {
+                continue
+            }
+            $ipProps = $null
+            try {
+                $ipProps = $nic.GetIPProperties()
+            } catch {
+                continue
+            }
+            if ($null -eq $ipProps -or $null -eq $ipProps.UnicastAddresses) { continue }
+            foreach ($ua in $ipProps.UnicastAddresses) {
+                if ($null -eq $ua -or $null -eq $ua.Address) { continue }
+                if ($ua.Address.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetwork -and
+                    $ua.Address.IPAddressToString -eq $target) {
+                    return $true
+                }
+            }
+        }
+    } catch {
+        return $false
+    }
+    return $false
+}
+
 function Remove-Diacritics {
     param([string]$Text)
     if ([string]::IsNullOrEmpty($Text)) { return "" }
@@ -1399,10 +1430,8 @@ if (-not [string]::IsNullOrWhiteSpace($cfgDefaultProfile)) {
 
 $chromeExePathConfig = ([string](Get-JsonProp -Obj $cfg -Name "chrome_exe_path" -Default "")).Trim()
 
-# ===== 2. Inicializacao do HttpListener exclusivamente no IP Tailscale =====
+# ===== 2. Inicializacao auto-recuperavel do HttpListener exclusivamente no IP Tailscale =====
 $prefix = "http://${bindIp}:${port}/"
-$listener = New-Object System.Net.HttpListener
-$listener.Prefixes.Add($prefix)
 
 # Estado em memoria: rate limits (global e abrir_site), nonces anti-replay (120s) e confirm_tokens (120s)
 $rateWindowMs = New-Object 'System.Collections.Generic.Queue[long]'
@@ -1410,26 +1439,66 @@ $openSiteRateWindowMs = New-Object 'System.Collections.Generic.Queue[long]'
 $seenNonces = @{}
 $pendingConfirms = @{}
 
-try {
-    $listener.Start()
-} catch {
-    Write-AuditLog -Path $AuditPath -RemoteIp "local" -Status "ERROR" -Acao "boot" -Alvo "-" -Motivo "Falha ao iniciar HttpListener: $($_.Exception.Message)"
-    throw
-}
-
-Write-AuditLog -Path $AuditPath -RemoteIp "local" -Status "INFO" -Acao "boot" -Alvo "-" -Motivo "Ponte ATA v$BRIDGE_VERSION iniciada (porta=$port, sessao_interativa=$([Environment]::UserInteractive), perfil_padrao=$defaultChromeProfile)"
+$listener = $null
+$startRetryStep = 0
+$lastStartError = ""
+$lastStartErrorLogEpoch = [long]0
 
 try {
-    :requestLoop while ($listener.IsListening) {
-        $context = $null
-        try {
-            $context = $listener.GetContext()
-        } catch [System.Net.HttpListenerException] {
-            if (-not $listener.IsListening) { break }
-            continue
-        } catch [System.ObjectDisposedException] {
-            break
+    :listenerLifecycle while ($true) {
+        # 2.1 Aguardar a interface Tailscale ($bindIp) ficar operacional (boot / sleep / hibernate)
+        $waitLogged = $false
+        $waitStep = 0
+        while (-not (Test-LocalBindIpAvailable -Ip $bindIp)) {
+            if (-not $waitLogged) {
+                Write-AuditLog -Path $AuditPath -RemoteIp "local" -Status "INFO" -Acao "boot" -Alvo "-" -Motivo "Aguardando interface Tailscale ($bindIp) ficar disponivel..."
+                $waitLogged = $true
+            }
+            $waitSec = if ($waitStep -eq 0) { 3 } elseif ($waitStep -eq 1) { 5 } else { 10 }
+            $waitStep++
+            Start-Sleep -Seconds $waitSec
         }
+
+        # 2.2 Criar e iniciar HttpListener com recuperacao automatica em falha transitoria
+        $listener = $null
+        try {
+            $listener = New-Object System.Net.HttpListener
+            $listener.Prefixes.Add($prefix)
+            $listener.Start()
+        } catch {
+            $errMsg = $_.Exception.Message
+            $nowErrEpoch = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+            if (($errMsg -cne $lastStartError) -or (($nowErrEpoch - $lastStartErrorLogEpoch) -ge 60)) {
+                Write-AuditLog -Path $AuditPath -RemoteIp "local" -Status "ERROR" -Acao "boot" -Alvo "-" -Motivo "Falha transitoria ao iniciar HttpListener (tentando novamente): $errMsg"
+                $lastStartError = $errMsg
+                $lastStartErrorLogEpoch = $nowErrEpoch
+            }
+            if ($null -ne $listener) {
+                try { $listener.Close() } catch {}
+                $listener = $null
+            }
+            $retrySec = if ($startRetryStep -eq 0) { 5 } elseif ($startRetryStep -eq 1) { 10 } else { 15 }
+            $startRetryStep++
+            Start-Sleep -Seconds $retrySec
+            continue listenerLifecycle
+        }
+
+        $startRetryStep = 0
+        $lastStartError = ""
+        $lastStartErrorLogEpoch = [long]0
+        Write-AuditLog -Path $AuditPath -RemoteIp "local" -Status "INFO" -Acao "boot" -Alvo "-" -Motivo "Ponte ATA v$BRIDGE_VERSION iniciada (porta=$port, sessao_interativa=$([Environment]::UserInteractive), perfil_padrao=$defaultChromeProfile)"
+
+        try {
+            :requestLoop while ($listener.IsListening) {
+                $context = $null
+                try {
+                    $context = $listener.GetContext()
+                } catch [System.Net.HttpListenerException] {
+                    if ((-not $listener.IsListening) -or (-not (Test-LocalBindIpAvailable -Ip $bindIp))) { break }
+                    continue
+                } catch [System.ObjectDisposedException] {
+                    break
+                }
 
         $req = $context.Request
         $resp = $context.Response
@@ -2498,11 +2567,26 @@ try {
                 erro   = "Erro interno ao processar requisicao."
             })
         }
+            }
+        } finally {
+            if ($null -ne $listener) {
+                try {
+                    if ($listener.IsListening) { $listener.Stop() }
+                } catch {}
+                try { $listener.Close() } catch {}
+                $listener = $null
+            }
+        }
+
+        Write-AuditLog -Path $AuditPath -RemoteIp "local" -Status "INFO" -Acao "reconnect" -Alvo "-" -Motivo "Listener interrompido; aguardando reconexao da interface Tailscale..."
+        Start-Sleep -Seconds 3
     }
 } finally {
-    try {
-        if ($listener.IsListening) { $listener.Stop() }
-    } catch {}
-    try { $listener.Close() } catch {}
+    if ($null -ne $listener) {
+        try {
+            if ($listener.IsListening) { $listener.Stop() }
+        } catch {}
+        try { $listener.Close() } catch {}
+    }
     Write-AuditLog -Path $AuditPath -RemoteIp "local" -Status "INFO" -Acao "shutdown" -Alvo "-" -Motivo "Ponte ATA encerrada"
 }

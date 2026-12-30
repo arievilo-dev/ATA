@@ -396,21 +396,37 @@ $ConhostExe = "$env:SystemRoot\System32\conhost.exe"
 $PowerShellExe = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 $TaskArgs = "--headless `"$PowerShellExe`" -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$BridgeDest`""
 $TaskAction = New-ScheduledTaskAction -Execute $ConhostExe -Argument $TaskArgs -WorkingDirectory $InstallDir
-$TaskTrigger = New-ScheduledTaskTrigger -AtLogOn -User $CurrentUserName
+
+$TriggerLogon = New-ScheduledTaskTrigger -AtLogOn -User $CurrentUserName
+$TriggerLogon.Delay = "PT15S"
+$TaskTriggers = @($TriggerLogon)
+
+try {
+    $StateChangeClass = Get-CimClass -ClassName "MSFT_TaskSessionStateChangeTrigger" -Namespace "Root/Microsoft/Windows/TaskScheduler" -ErrorAction Stop
+    $TriggerUnlock = New-CimInstance -CimClass $StateChangeClass -Property @{
+        StateChange = [uint32]8
+        UserId      = $CurrentUserName
+        Enabled     = $true
+    } -ClientOnly
+    $TaskTriggers += $TriggerUnlock
+} catch {
+    Write-Host "[AVISO] Nao foi possivel adicionar trigger SessionUnlock (mantido AtLogOn com delay de 15s): $($_.Exception.Message)" -ForegroundColor Yellow
+}
+
 $TaskPrincipal = New-ScheduledTaskPrincipal -UserId $CurrentUserName -LogonType Interactive -RunLevel Limited
 $TaskSettings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries `
     -StartWhenAvailable `
     -ExecutionTimeLimit ([TimeSpan]::Zero) `
-    -RestartCount 3 `
+    -RestartCount 99 `
     -RestartInterval (New-TimeSpan -Minutes 1) `
     -MultipleInstances IgnoreNew
 
 Register-ScheduledTask `
     -TaskName $TaskName `
     -Action $TaskAction `
-    -Trigger $TaskTrigger `
+    -Trigger $TaskTriggers `
     -Principal $TaskPrincipal `
     -Settings $TaskSettings `
     -Description "Ponte segura ATA <-> PC Windows 11 via Tailscale (Sessao Interativa)" `
