@@ -16,6 +16,9 @@
     Porta TCP local do receptor (padrao: 8765).
 .PARAMETER BindIp
     IP Tailscale (100.x.y.z) deste PC Windows 11. Se omitido, detecta automaticamente.
+.PARAMETER DefaultChromeProfile
+    Nome do perfil padrao do Google Chrome (padrao: "Arievilo Davidson").
+    Ao reinstalar sem passar este parametro, preserva o valor existente em config.json.
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\install.ps1 -ServerTailscaleIp 100.64.10.20
 #>
@@ -29,7 +32,10 @@ param(
     [int]$Port = 8765,
 
     [Parameter(Mandatory = $false)]
-    [string]$BindIp = ""
+    [string]$BindIp = "",
+
+    [Parameter(Mandatory = $false)]
+    [string]$DefaultChromeProfile = "Arievilo Davidson"
 )
 
 Set-StrictMode -Version Latest
@@ -290,17 +296,48 @@ if (-not [string]::IsNullOrWhiteSpace($ExistingSecret)) {
     Write-Host "[OK] Segredo criptografico de 256 bits gerado." -ForegroundColor Green
 }
 
-# 11) Gravar config.json (UTF-8 sem BOM)
+# 11) Preservar configuracoes opcionais existentes e gravar config.json (UTF-8 sem BOM)
+$RateLimitPerMin = 10
+if ($OldConfig -and $OldConfig.PSObject.Properties['rate_limit_per_min']) {
+    $parsedOldRl = 0
+    if ([int]::TryParse([string]$OldConfig.rate_limit_per_min, [ref]$parsedOldRl) -and $parsedOldRl -ge 1 -and $parsedOldRl -le 120) {
+        $RateLimitPerMin = $parsedOldRl
+    }
+}
+
+$EffectiveDefaultProfile = ([string]$DefaultChromeProfile).Trim()
+if (-not $PSBoundParameters.ContainsKey('DefaultChromeProfile')) {
+    if ($OldConfig -and $OldConfig.PSObject.Properties['default_chrome_profile']) {
+        $oldProfile = ([string]$OldConfig.default_chrome_profile).Trim()
+        if (-not [string]::IsNullOrWhiteSpace($oldProfile)) {
+            $EffectiveDefaultProfile = $oldProfile
+        }
+    }
+}
+if ([string]::IsNullOrWhiteSpace($EffectiveDefaultProfile)) {
+    $EffectiveDefaultProfile = "Arievilo Davidson"
+}
+
+$ExistingChromeExePath = ""
+if ($OldConfig -and $OldConfig.PSObject.Properties['chrome_exe_path']) {
+    $oldChromePath = ([string]$OldConfig.chrome_exe_path).Trim()
+    if (-not [string]::IsNullOrWhiteSpace($oldChromePath)) {
+        $ExistingChromeExePath = $oldChromePath
+    }
+}
+
 $ConfigObject = [ordered]@{
-    bind_ip            = $BindIp
-    port               = $Port
-    secret             = $Secret
-    allowed_server_ips = $AllowedServerIps
-    rate_limit_per_min = 10
+    bind_ip                = $BindIp
+    port                   = $Port
+    secret                 = $Secret
+    allowed_server_ips     = $AllowedServerIps
+    rate_limit_per_min     = $RateLimitPerMin
+    default_chrome_profile = $EffectiveDefaultProfile
+    chrome_exe_path        = $ExistingChromeExePath
 }
 $ConfigJson = ($ConfigObject | ConvertTo-Json -Depth 4) + [Environment]::NewLine
 Write-Utf8NoBom -Path $ConfigPath -Content $ConfigJson
-Write-Host "[OK] Configuracao salva em: $ConfigPath" -ForegroundColor Green
+Write-Host "[OK] Configuracao salva em: $ConfigPath (perfil padrao Chrome: $EffectiveDefaultProfile)" -ForegroundColor Green
 
 # 12) Criar whitelist-sites.json (preparacao Fase 2) se ainda nao existir
 if (-not (Test-Path -LiteralPath $WhitelistPath)) {
