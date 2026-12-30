@@ -1,8 +1,8 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.21.1-blue)
+![Versão](https://img.shields.io/badge/versão-0.22.0-blue)
 
-> **Versão atual:** `0.21.1` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.22.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
@@ -126,6 +126,7 @@ Documentação complementar:
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.22.0`** | **Confirmação Inteligente de Whitelist (Gemini + HMAC) e Auto-Start Resiliente no Windows 11**: ao pedir para adicionar um site público sem ditar a URL (ex.: *"Adiciona o instagram na whitelist"*), o Gemini sugere a URL `https://` oficial (validada estritamente em ASCII público, sem homógrafos nem IPs privados) e pede confirmação assinada por HMAC (`confirmar_whitelist`, TTL 120s); para sistemas internos/desconhecidos abre `informar_url_whitelist` com suporte a continuação natural; erros de domínio `pc` (`PC_OFFLINE`, `BRIDGE_DISABLED`) respondem deterministicamente sem síntese Gemini; ponte Windows (`ata-pc-bridge.ps1` + `install.ps1`) passa a aguardar o Tailscale no boot e se reconectar após suspensão/hibernação (`:listenerLifecycle`, delay `PT15S` em `AtLogOn`, trigger `SessionUnlock` e `RestartCount 99`). |
 | **`0.21.1`** | Correção de parsing nos comandos instantâneos da Ponte PC (`ata-assistente.json`): remoção de sufixos de dispositivo/navegador (`no PC`, `no meu computador`, `no notebook`, `no Chrome`) em `abrir_site` e limpeza de pontuação separadora (`:`, `-`) nos apelidos de `adicionar_whitelist`, além de `Sanitize-WhitelistAlias` e distinção segura entre apelido com espaços e URL inválida em `ata-pc-bridge.ps1`. |
 | **`0.21.0`** | **Fase 2 da Ponte PC Windows 11 (Google Chrome + 12 Perfis + Whitelist via Chat)**: abertura segura de sites no Chrome (`ProcessStartInfo`, sem shell) com seleção dinâmica dos perfis via `Local State` (padrão `Arievilo Davidson` / `Davidson Oliveira`, matching anti-colisão e detecção de ambiguidade), gestão completa de `whitelist-sites.json` pelo chat (`adicionar_whitelist`, `listar_whitelist`, `listar_perfis_chrome`, `remover_whitelist`), fluxo de confirmação segura multi-turno em texto e voz (`confirm_token` uso único + `pendencia` assinada por HMAC, 120s), política de URLs `https://` público ad-hoc + `http://`/LAN na whitelist, comandos instantâneos `⚡` e endurecimento completo (`SG-01`..`SG-10`, rotação `audit.log` 5 MB × 3 e 1 ação PC/turno). |
 | **`0.20.1`** | **Organização interna da pasta `web/`**: separação dos arquivos estáticos em `web/css/` (`styles.css`) e `web/js/` (`app.js`, `agenda.js`, `jarvis-orb.js`, `telemetry.js`), mantendo na raiz apenas os arquivos obrigatórios do PWA (`index.html`, `sw.js`, `manifest.webmanifest`, `icon.svg`) com cache sincronizado em `0.20.1`. |
