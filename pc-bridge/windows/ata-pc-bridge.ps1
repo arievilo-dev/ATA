@@ -245,6 +245,19 @@ function Sanitize-DisplayText {
     return $clean
 }
 
+function Sanitize-WhitelistAlias {
+    param([string]$Value)
+    if ([string]::IsNullOrWhiteSpace($Value)) { return "" }
+    if ($Value -match '[\x00-\x1f\x7f]') { return "" }
+    $clean = [System.Text.RegularExpressions.Regex]::Replace($Value, '\s+', ' ').Trim()
+    # Aparar pontuacao de separacao inicial/final (:, -, ,, ., ;, !, ?, aspas)
+    $clean = [System.Text.RegularExpressions.Regex]::Replace($clean, '^[\s:\-,\.;!\?"'']+', '')
+    $clean = [System.Text.RegularExpressions.Regex]::Replace($clean, '[\s:\-,\.;!\?"'']+$', '')
+    $clean = $clean.Trim()
+    if ($clean.Length -lt 2 -or $clean.Length -gt 64) { return "" }
+    return $clean
+}
+
 function Sanitize-ProfileDisplayName {
     param([string]$Name)
     $clean = Sanitize-DisplayText -Value $Name -MaxLen 80
@@ -894,6 +907,25 @@ function Validate-AndNormalizeUrl {
     $u = $RawUrl.Trim()
 
     if (Test-HasDangerousUrlChars -Text $u) {
+        # Distincao limpa entre apelido com espacos (sem URL e sem caracteres perigosos) vs URL/entrada perigosa (SG-02/SG-03)
+        $hasNonSpaceDanger = (
+            ($u.Length -gt $MAX_ALVO_CHARS) -or
+            $u.StartsWith("-", [System.StringComparison]::Ordinal) -or
+            $u.StartsWith("\\", [System.StringComparison]::Ordinal) -or
+            $u.StartsWith("//", [System.StringComparison]::Ordinal) -or
+            ($u -match '[\x00-\x1f\x7f"''`$|;<>\\^]') -or
+            ($u -imatch '%00|%0a|%0d') -or
+            ($u -match '(?:^|\s)--')
+        )
+        $resemblesUrl = (
+            ($u -imatch '^[a-z][a-z0-9+\-.]*:') -or
+            ($u -imatch '(?:^|\s)[a-z0-9.-]+\.[a-z]{2,}(?:[:/\s]|$)') -or
+            ($u.Contains("://")) -or
+            ($u.StartsWith("//", [System.StringComparison]::Ordinal))
+        )
+        if ((-not $hasNonSpaceDanger) -and (-not $resemblesUrl) -and ($u -match '\s')) {
+            return [pscustomobject]@{ Ok = $false; StatusCode = 400; Code = "URL_INVALIDA"; Error = "Endereco informado nao e uma URL valida."; LooksLikeUrl = $false }
+        }
         return [pscustomobject]@{ Ok = $false; StatusCode = 400; Code = "URL_INVALIDA"; Error = "URL contem caracteres ou formato nao permitido."; LooksLikeUrl = $true }
     }
 
@@ -1793,9 +1825,9 @@ try {
                 }
 
                 "adicionar_whitelist" {
-                    $apelidoDisplay = Sanitize-DisplayText -Value $alvo -MaxLen 60
+                    $apelidoDisplay = Sanitize-WhitelistAlias -Value $alvo
                     $aliasKey = Normalize-AliasKey -Alias $apelidoDisplay
-                    if ([string]::IsNullOrEmpty($aliasKey)) {
+                    if ([string]::IsNullOrEmpty($apelidoDisplay) -or [string]::IsNullOrEmpty($aliasKey)) {
                         Write-AuditLog -Path $AuditPath -RemoteIp $remoteIp -Status "DENY" -Acao $acao -Alvo $alvo -Motivo "Apelido invalido"
                         Send-JsonResponse -Response $resp -StatusCode 400 -Payload ([ordered]@{
                             ok         = $false
@@ -2121,7 +2153,7 @@ try {
                         # Validar primeiro com AllowLanHttp=$true para testar correspondencia de origem na whitelist (Decisao 3-A)
                         $vAny = Validate-AndNormalizeUrl -RawUrl $candidateUrl -AllowLanHttp $true -SelfBindIp $bindIp
                         if (-not $vAny.Ok) {
-                            if (-not $vAny.LooksLikeUrl) {
+                            if ((-not $vAny.LooksLikeUrl) -and [string]::IsNullOrWhiteSpace($paramUrl)) {
                                 Write-AuditLog -Path $AuditPath -RemoteIp $remoteIp -Status "DENY" -Acao $acao -Alvo $alvo -Motivo "Apelido nao encontrado na whitelist e sem URL"
                                 Send-JsonResponse -Response $resp -StatusCode 404 -Payload ([ordered]@{
                                     ok         = $false
@@ -2349,13 +2381,14 @@ try {
                         }
 
                         if ($paramSalvar) {
-                            $saveApelidoDisplay = if (-not [string]::IsNullOrWhiteSpace($paramApelido)) {
+                            $rawSaveApelido = if (-not [string]::IsNullOrWhiteSpace($paramApelido)) {
                                 $paramApelido
                             } else {
                                 [string]$pendingEntry["apelido_sugerido"]
                             }
+                            $saveApelidoDisplay = Sanitize-WhitelistAlias -Value $rawSaveApelido
                             $saveKey = Normalize-AliasKey -Alias $saveApelidoDisplay
-                            if ([string]::IsNullOrEmpty($saveKey)) {
+                            if ([string]::IsNullOrEmpty($saveApelidoDisplay) -or [string]::IsNullOrEmpty($saveKey)) {
                                 Write-AuditLog -Path $AuditPath -RemoteIp $remoteIp -Status "DENY" -Acao $acao -Alvo $urlInfo.CanonicalUrl -Motivo "Apelido invalido ao salvar na whitelist"
                                 Send-JsonResponse -Response $resp -StatusCode 400 -Payload ([ordered]@{
                                     ok         = $false
