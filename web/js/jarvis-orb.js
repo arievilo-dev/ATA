@@ -5,7 +5,7 @@
   // Paleta aprovada pelo PO: Prata / Platina (identidade ATA) + 3 estados reativos
   const MODES = {
     idle: {
-      speed: 0.46,
+      speed: 0.88,
       energy: 0.28,
       glow: 0.36,
       c1: [246, 248, 255], // Platina luminoso
@@ -13,7 +13,7 @@
       c3: [112, 124, 148], // Aço / grafite azulado
     },
     busy: {
-      speed: 1.62,
+      speed: 2.1,
       energy: 0.84,
       glow: 0.58,
       c1: [254, 243, 199], // Âmbar claro
@@ -21,7 +21,7 @@
       c3: [180, 102, 12],  // Âmbar profundo
     },
     recording: {
-      speed: 1.24,
+      speed: 1.65,
       energy: 0.92,
       glow: 0.6,
       c1: [254, 215, 215], // Vermelho claro
@@ -29,7 +29,7 @@
       c3: [185, 28, 28],   // Vermelho profundo
     },
     speaking: {
-      speed: 1.18,
+      speed: 1.6,
       energy: 0.9,
       glow: 0.56,
       c1: [255, 255, 255], // Branco / platina vibrante
@@ -341,26 +341,12 @@
   let c2Rgb = 'rgba(196,206,224,';
   let c3Rgb = 'rgba(112,124,148,';
 
-  const mouse = {
-    targetYaw: 0,
-    targetPitch: 0,
-    yaw: 0,
-    pitch: 0,
-    targetLookX: 0,
-    targetLookY: 0,
-    lookX: 0,
-    lookY: 0,
-    lastMoveTs: 0,
-    centerX: 0,
-    centerY: 0,
-    hasCore: false,
-  };
-
   const instances = [];
   const reducedMotionQuery = window.matchMedia
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
     : null;
   let reducedMotion = !!(reducedMotionQuery && reducedMotionQuery.matches);
+  let core3dSized = false;
   let phase = 0;
   let realTime = 0;
   let lastRenderTs = 0;
@@ -491,28 +477,21 @@
     return null;
   }
 
-  function updateCoreCenter() {
-    const core = getCore3DInstance();
-    if (!core || window.innerWidth < 960) {
-      mouse.hasCore = false;
-      return;
-    }
-    const rect = core.canvas.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) {
-      mouse.centerX = rect.left + rect.width * 0.5;
-      mouse.centerY = rect.top + rect.height * 0.5;
-      mouse.hasCore = true;
-    } else {
-      mouse.hasCore = false;
-    }
-  }
-
   function syncCore3DSize() {
     const core = getCore3DInstance();
-    if (!core) return false;
+    if (!core) {
+      core3dSized = false;
+      return false;
+    }
     const nextSize = computeCore3DSize(core.canvas);
     const changed = applyCanvasSize(core, nextSize);
-    updateCoreCenter();
+    const stagePanel = core.canvas.closest('#stage-panel') || document.getElementById('stage-panel');
+    core3dSized = !!(
+      window.innerWidth >= 960 &&
+      stagePanel &&
+      stagePanel.clientWidth > 0 &&
+      stagePanel.clientHeight > 0
+    );
     if (changed && reducedMotion) {
       renderStaticFrame();
     }
@@ -523,13 +502,6 @@
     if (resizeRafId) return;
     resizeRafId = requestAnimationFrame(() => {
       resizeRafId = null;
-      if (window.innerWidth < 960) {
-        resetMouse();
-        mouse.yaw = 0;
-        mouse.pitch = 0;
-        mouse.lookX = 0;
-        mouse.lookY = 0;
-      }
       // Garante HiDPI nítido também se janela trocar de monitor
       for (let i = 0; i < instances.length; i++) {
         const inst = instances[i];
@@ -538,7 +510,17 @@
           : getBaseSize(inst.canvas);
         applyCanvasSize(inst, targetSize);
       }
-      updateCoreCenter();
+      const core = getCore3DInstance();
+      const stagePanel = core
+        ? (core.canvas.closest('#stage-panel') || document.getElementById('stage-panel'))
+        : null;
+      core3dSized = !!(
+        core &&
+        window.innerWidth >= 960 &&
+        stagePanel &&
+        stagePanel.clientWidth > 0 &&
+        stagePanel.clientHeight > 0
+      );
       if (reducedMotion) renderStaticFrame();
     });
   }
@@ -553,26 +535,6 @@
     if (!stagePanel) return;
     stageResizeObserver = new ResizeObserver(scheduleResizeSync);
     stageResizeObserver.observe(stagePanel);
-  }
-
-  function resetMouse() {
-    mouse.targetYaw = 0;
-    mouse.targetPitch = 0;
-    mouse.targetLookX = 0;
-    mouse.targetLookY = 0;
-  }
-
-  function onMouseMove(e) {
-    if (reducedMotion || window.innerWidth < 960 || !mouse.hasCore) return;
-    const halfW = Math.max(1, window.innerWidth * 0.5);
-    const halfH = Math.max(1, window.innerHeight * 0.5);
-    const nx = clamp((e.clientX - mouse.centerX) / halfW, -1, 1);
-    const ny = clamp((e.clientY - mouse.centerY) / halfH, -1, 1);
-    mouse.targetYaw = nx * 0.62;
-    mouse.targetPitch = -ny * 0.48;
-    mouse.targetLookX = nx;
-    mouse.targetLookY = ny;
-    mouse.lastMoveTs = performance.now();
   }
 
   // --- PROJEÇÃO 3D E RENDERIZAÇÃO DA ESFERA NEURAL (ZERO ALOCAÇÃO) ---
@@ -1045,21 +1007,19 @@
     ctx.globalCompositeOperation = prevComp;
   }
 
-  // --- NÚCLEO LUMINOSO VOLUMÉTRICO LIMPO COM FOCO DIRECIONAL (LOOK-AT) ---
+  // --- NÚCLEO LUMINOSO VOLUMÉTRICO CENTRAL COM RESPIRAÇÃO SINCRONIZADA ---
 
-  function drawNeuralCore(ctx, cx, cy, R, rt, useLookAt) {
-    // Pulso orgânico de voz (speaking) + respiração suave (idle)
+  function drawNeuralCore(ctx, cx, cy, R, rt) {
+    // Pulso orgânico de voz (speaking) + respiração sincronizada com a esfera
     const speakPulse = cur.speakWeight * (
       0.08 * Math.sin(rt * 7.4) +
       0.05 * Math.cos(rt * 11.8) +
       0.04 * Math.sin(rt * 4.3)
     );
-    const breath = 1 + Math.sin(rt * 1.55) * 0.03 + speakPulse;
+    const breath = 1 + Math.sin(rt * 1.45) * 0.095 + speakPulse;
 
-    const lookOffsetX = useLookAt ? mouse.lookX * R * 0.085 : 0;
-    const lookOffsetY = useLookAt ? mouse.lookY * R * 0.085 : 0;
-    const coreX = cx + lookOffsetX;
-    const coreY = cy + lookOffsetY;
+    const coreX = cx;
+    const coreY = cy;
 
     // 1. Brilho volumétrico puro do coração da esfera
     const prevComp = ctx.globalCompositeOperation;
@@ -1075,7 +1035,7 @@
     ctx.arc(cx, cy, coreGlowR, 0, TAU);
     ctx.fill();
 
-    // 2. Micro-brilho direcional interno acompanhando o cursor (zero clipping)
+    // 2. Micro-brilho interno centralizado (zero clipping)
     const focusR = R * 0.2 * breath;
     const focusGlow = ctx.createRadialGradient(coreX, coreY, 0, coreX, coreY, focusR);
     focusGlow.addColorStop(0, col(c1Rgb, 0.42 + cur.glow * 0.22 + cur.speakWeight * 0.16));
@@ -1118,8 +1078,8 @@
     const rInner = R * 1.012;
     const recPulse = cur.recWeight > 0.01 ? (0.08 + 0.08 * Math.sin(rt * 5.2)) * cur.recWeight : 0;
 
-    // 1. Anel externo fino (rotação horária lenta)
-    const rotOuter = t * 0.085;
+    // 1. Anel externo fino (rotação horária)
+    const rotOuter = t * 0.16;
     ctx.beginPath();
     ctx.arc(cx, cy, rOuter, 0, TAU);
     ctx.strokeStyle = col(c2Rgb, 0.16 + recPulse);
@@ -1152,8 +1112,8 @@
       ctx.stroke();
     }
 
-    // 2. Trilha interna delicada com micro-ticks espaçados (contra-rotação lenta)
-    const rotInner = -t * 0.068;
+    // 2. Trilha interna delicada com micro-ticks espaçados (contra-rotação)
+    const rotInner = -t * 0.13;
     ctx.beginPath();
     ctx.arc(cx, cy, rInner, 0, TAU);
     ctx.strokeStyle = col(c3Rgb, 0.18 + recPulse * 0.6);
@@ -1203,7 +1163,7 @@
     const size = inst.size;
     const cx = size * 0.5;
     const cy = size * 0.5;
-    const R = size * 0.415;
+    const R = size * 0.392;
     const F = size * 2.05;
     const s = size / 420;
 
@@ -1220,44 +1180,44 @@
     ctx.arc(cx, cy, bgR, 0, TAU);
     ctx.fill();
 
-    // Respiração suave da esfera + pulso sutil em speaking
-    const breathe = 1 + Math.sin(rt * 1.45) * 0.015 + cur.speakWeight * Math.sin(rt * 7.0) * 0.014;
+    // Respiração natural ampliada (±6,8%) + pulso em speaking (pico contido em < size * 0.49)
+    const breathe = 1 + Math.sin(rt * 1.45) * 0.068 + cur.speakWeight * Math.sin(rt * 6.5) * 0.025;
     const R_eff = R * breathe;
 
-    // Atualiza matrizes das 3 sub-cascas volumétricas (face frontal z<0 vira em direção ao cursor)
+    // Atualiza matrizes das 3 sub-cascas volumétricas com rotação multi-eixo e contra-rotação
     setRotMat3(
       shellMats[0],
-      t * 0.14 + 0.22 - mouse.pitch * 0.85,
-      t * 0.34 - mouse.yaw * 0.85,
-      0.14 * Math.sin(rt * 0.26)
+      t * 0.28 + 0.22,
+      t * 0.56,
+      0.22 * Math.sin(rt * 0.42)
     );
     setRotMat3(
       shellMats[1],
-      0.16 * Math.sin(rt * 0.24) + 0.14 - mouse.pitch * 1.05,
-      t * 0.22 - mouse.yaw * 1.05,
-      0.18
+      0.26 * Math.sin(rt * 0.38) + 0.14,
+      -t * 0.38,
+      0.22
     );
     setRotMat3(
       shellMats[2],
-      -0.12 * Math.cos(rt * 0.2) - 0.08 - mouse.pitch * 1.22,
-      t * 0.15 - 0.35 - mouse.yaw * 1.22,
-      -0.14
+      -0.22 * Math.cos(rt * 0.34) - 0.08,
+      t * 0.3 - 0.35,
+      -0.18
     );
 
-    // Atualiza matrizes dos 2 anéis orbitais (Equatorial ~14° e Diagonal ~68°)
-    const prec1 = Math.sin(rt * 0.32) * (2.4 * DEG);
-    const prec2 = Math.cos(rt * 0.28 + 1.1) * (2.8 * DEG);
+    // Atualiza matrizes dos 2 anéis orbitais com precessão 3D ampliada e deriva suave em Y
+    const prec1 = Math.sin(rt * 0.55) * (7.5 * DEG);
+    const prec2 = Math.cos(rt * 0.48 + 1.1) * (8.5 * DEG);
     setRotMat3(
       ringMats[0],
-      14 * DEG + prec1 - mouse.pitch * 1.15,
-      -mouse.yaw * 0.95,
-      -7 * DEG + Math.sin(rt * 0.21) * (2.0 * DEG)
+      14 * DEG + prec1,
+      t * 0.16,
+      -7 * DEG + Math.sin(rt * 0.38) * (4.5 * DEG)
     );
     setRotMat3(
       ringMats[1],
-      17 * DEG + prec2 - mouse.pitch * 1.2,
-      14 * DEG - mouse.yaw * 1.18,
-      -68 * DEG + Math.cos(rt * 0.19) * (2.4 * DEG)
+      17 * DEG + prec2,
+      14 * DEG - t * 0.14,
+      -68 * DEG + Math.cos(rt * 0.34) * (5.0 * DEG)
     );
 
     // Projeta todos os vértices da esfera 1x por frame (zero alocação)
@@ -1269,16 +1229,17 @@
     drawOrbitalRingsPass(ctx, true, cx, cy, R_eff, F, s, t, rt);
     drawSphereFilamentsPass(ctx, SPHERE_3D, true, cx, cy, R_eff, F, s, rt, energyBoost);
 
-    // 2ª Passagem — Núcleo luminoso volumétrico limpo com foco direcional (wz = 0)
-    drawNeuralCore(ctx, cx, cy, R_eff, rt, true);
+    // 2ª Passagem — Núcleo luminoso volumétrico centralizado (wz = 0)
+    drawNeuralCore(ctx, cx, cy, R_eff, rt);
 
     // 3ª Passagem — FRONT (wz <= 0): Esfera frontal brilhante → Anéis frontais cruzando a esfera
     drawSphereFilamentsPass(ctx, SPHERE_3D, false, cx, cy, R_eff, F, s, rt, energyBoost);
     drawOrbitalRingsPass(ctx, false, cx, cy, R_eff, F, s, t, rt);
 
     // 4ª Passagem — Ondas concêntricas em recording + Moldura HUD plana minimalista 2D
+    const R_hud = size * 0.415 * (1 + Math.sin(rt * 1.45) * 0.015);
     drawRecordingWaves(ctx, cx, cy, R, s, rt);
-    drawMinimalHudFrame2D(ctx, cx, cy, R, s, t, rt);
+    drawMinimalHudFrame2D(ctx, cx, cy, R_hud, s, t, rt);
   }
 
   // --- RENDERIZADORES 2D LEVES (MOBILE #jarvis-mobile 180x180 E TOPBAR #status-orb 34x34) ---
@@ -1328,7 +1289,7 @@
     ctx.arc(cx, cy, bgR, 0, TAU);
     ctx.fill();
 
-    // Rotação suave das sub-cascas leves (sem paralaxe de mouse no mobile)
+    // Rotação suave das sub-cascas leves no mobile
     setRotMat3(mobileMats[0], 0.22, t * 0.34, 0.08);
     setRotMat3(mobileMats[1], 0.14, t * 0.22, 0.16);
     setRotMat3(mobileMats[2], -0.1, t * 0.15, -0.12);
@@ -1347,7 +1308,7 @@
     drawSphereFilamentsPass(ctx, SPHERE_MOBILE, true, cx, cy, R, F, s, rt, energyBoost);
 
     // CENTRO: Núcleo luminoso volumétrico limpo
-    drawNeuralCore(ctx, cx, cy, R, rt, false);
+    drawNeuralCore(ctx, cx, cy, R, rt);
 
     // FRONT: Esfera frontal + 2 anéis elípticos frontais
     drawSphereFilamentsPass(ctx, SPHERE_MOBILE, false, cx, cy, R, F, s, rt, energyBoost);
@@ -1451,15 +1412,6 @@
     cur.speakWeight = targetMode === 'speaking' ? 1 : 0;
     refreshColorPrefixes();
 
-    mouse.targetYaw = 0;
-    mouse.targetPitch = 0;
-    mouse.yaw = 0;
-    mouse.pitch = 0;
-    mouse.targetLookX = 0;
-    mouse.targetLookY = 0;
-    mouse.lookX = 0;
-    mouse.lookY = 0;
-
     for (let i = 0; i < instances.length; i++) {
       renderInstance(instances[i], 0.85, 0.85);
     }
@@ -1471,17 +1423,16 @@
 
     const core = getCore3DInstance();
     const core3dVisible = !!(core && core.canvas.offsetWidth > 0 && core.canvas.offsetHeight > 0);
-    if (core3dVisible && !mouse.hasCore && window.innerWidth >= 960) {
+    if (core3dVisible && !core3dSized && window.innerWidth >= 960) {
       syncCore3DSize();
+    } else if (!core3dVisible) {
+      core3dSized = false;
     }
 
-    // Throttle adaptativo de FPS (60 ativo/mouse, 30 idle na /home, 20 idle em outras abas, 0 oculto)
+    // Throttle adaptativo de FPS (60 na /home 3D ou ativo, 30 no mobile 2D, 20 em outras abas, 0 oculto)
     let minFrameMs = 48;
-    const recentMouse = core3dVisible && mouse.lastMoveTs > 0 && (ts - mouse.lastMoveTs) < 2500;
-    if (targetMode !== 'idle' || recentMouse) {
+    if (targetMode !== 'idle' || core3dVisible) {
       minFrameMs = 0;
-    } else if (core3dVisible) {
-      minFrameMs = 32;
     } else {
       for (let i = 0; i < instances.length; i++) {
         if (instances[i].renderer === '2d' && instances[i].canvas.offsetWidth > 0) {
@@ -1511,12 +1462,6 @@
     cur.recWeight = lerp(cur.recWeight, targetMode === 'recording' ? 1 : 0, ease);
     cur.speakWeight = lerp(cur.speakWeight, targetMode === 'speaking' ? 1 : 0, ease);
     refreshColorPrefixes();
-
-    const mouseEase = Math.min(1, dt * 7.5);
-    mouse.yaw = lerp(mouse.yaw, mouse.targetYaw, mouseEase);
-    mouse.pitch = lerp(mouse.pitch, mouse.targetPitch, mouseEase);
-    mouse.lookX = lerp(mouse.lookX, mouse.targetLookX, mouseEase);
-    mouse.lookY = lerp(mouse.lookY, mouse.targetLookY, mouseEase);
 
     phase += dt * cur.speed;
     realTime += dt;
@@ -1571,10 +1516,7 @@
     }
   }
 
-  window.addEventListener('mousemove', onMouseMove, { passive: true });
   window.addEventListener('resize', scheduleResizeSync, { passive: true });
-  window.addEventListener('blur', resetMouse);
-  document.documentElement.addEventListener('mouseleave', resetMouse, { passive: true });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
