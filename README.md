@@ -1,8 +1,8 @@
 # Documentação da Criação do ATA (Assistente de Trabalho Autônomo)
 
-![Versão](https://img.shields.io/badge/versão-0.20.1-blue)
+![Versão](https://img.shields.io/badge/versão-0.21.0-blue)
 
-> **Versão atual:** `0.20.1` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
+> **Versão atual:** `0.21.0` *(Versionamento Semântico `MAJOR.MINOR.PATCH`)*
 
 ## Ferramentas
 - **docker**: mantém os serviços isolados no servidor Linux
@@ -126,6 +126,7 @@ Documentação complementar:
 
 | Versão | Escopo da Entrega |
 | :--- | :--- |
+| **`0.21.0`** | **Fase 2 da Ponte PC Windows 11 (Google Chrome + 12 Perfis + Whitelist via Chat)**: abertura segura de sites no Chrome (`ProcessStartInfo`, sem shell) com seleção dinâmica dos perfis via `Local State` (padrão `Arievilo Davidson` / `Davidson Oliveira`, matching anti-colisão e detecção de ambiguidade), gestão completa de `whitelist-sites.json` pelo chat (`adicionar_whitelist`, `listar_whitelist`, `listar_perfis_chrome`, `remover_whitelist`), fluxo de confirmação segura multi-turno em texto e voz (`confirm_token` uso único + `pendencia` assinada por HMAC, 120s), política de URLs `https://` público ad-hoc + `http://`/LAN na whitelist, comandos instantâneos `⚡` e endurecimento completo (`SG-01`..`SG-10`, rotação `audit.log` 5 MB × 3 e 1 ação PC/turno). |
 | **`0.20.1`** | **Organização interna da pasta `web/`**: separação dos arquivos estáticos em `web/css/` (`styles.css`) e `web/js/` (`app.js`, `agenda.js`, `jarvis-orb.js`, `telemetry.js`), mantendo na raiz apenas os arquivos obrigatórios do PWA (`index.html`, `sw.js`, `manifest.webmanifest`, `icon.svg`) com cache sincronizado em `0.20.1`. |
 | **`0.20.0`** | **Reordenação livre em Pendências (`STAND-BY`)**: remoção de qualquer ordenação automática nas pendências (`ata-tarefas.json` e `agenda.js`), nova ação `reordenar_pendencias` persistindo a ordem manual diretamente na tabela de `ATA/Tarefas/rotina.md` (com proteção anti-perda de dados e novas pendências entrando no final), arrastar e soltar estilo Notion com alça `⋮⋮` e linha indicadora de posição no desktop, atalho de teclado `Alt+↑`/`Alt+↓`, botões discretos `↑`/`↓` no celular/touch e fila otimista com rollback. |
 | **`0.19.0`** | **HUD de Telemetria do Servidor no Palco da Home**: painel minimalista no canto inferior esquerdo dos 60% desktop (`/home`) exibindo CPU, RAM, Disco `/`, HD secundário `DRIVE_REDE` (extensível via `METRICS_EXTRA_DISKS`), Temperatura (`k10temp Tctl` com barra/tooltip até 70 °C) e Uptime em tempo real (polling 5s com pausa automática fora de `/home`, em aba oculta ou no mobile); novo micro-serviço ultraleve `ata-metrics` (`python:3.12-alpine`, stdlib pura, ~15 MiB RAM, `read_only`, `user: 65534:65534`, `cap_drop: ALL`, sem portas no host) atrás do Caddy em `GET /api/sistema` restrito a `admin` humano (`Bearer ata1.*`, `no-store`, `Semaphore(16)` e sanitização CWE-200). |
